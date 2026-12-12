@@ -2,7 +2,7 @@
 
 **Project:** URJAVYA POWER PRIVATE LIMITED
 **Document:** 02 of 07 · `docs/TECHNICAL_ARCHITECTURE.md`
-**Status:** Draft v0.1 — items marked **PENDING APPROVAL** require client/owner sign-off before implementation.
+**Status:** Draft v0.2 (11 Dec 2026) — Supabase database and auth confirmed; dummy-data build approved. Items marked **PENDING APPROVAL** still need sign-off.
 
 Status labels follow `PRD.md` §0 (Confirmed / Proposed / Pending / Blocked / Rejected). Terminology (Lead, Customer, Quotation, Job, Application, Staff app) is defined there.
 
@@ -16,14 +16,15 @@ Status labels follow `PRD.md` §0 (Confirmed / Proposed / Pending / Blocked / Re
 | Backend: Node.js + Express.js + JavaScript; REST APIs | **Confirmed** |
 | Frontend and backend separated | **Confirmed** |
 | No Next.js, other frontend framework, other backend runtime, or TypeScript (unless approved later) | **Confirmed** |
-| Database | **PENDING APPROVAL** — PostgreSQL recommended (§8) |
-| Data access library (Knex vs alternatives) | **PENDING APPROVAL** |
-| Auth mechanism (§11) | **PENDING APPROVAL** |
+| Database | **Confirmed (11 Dec 2026):** Supabase (hosted Postgres), used by the Express server only (§8) |
+| Data access library | Proposed: `pg` + Knex against the Supabase pooled connection; final check in URJ-020 |
+| Auth mechanism (§11) | **Approved (11 Dec 2026):** Supabase Auth verifies credentials; Express issues an HttpOnly session cookie (Option D) |
 | Public-page SEO strategy (§6.2) | **PENDING APPROVAL** |
 | File storage provider (§12) | **PENDING APPROVAL** |
 | PDF approach (§13) | **PENDING APPROVAL** |
 | Email provider (§14) | **PENDING APPROVAL** (REQ-017) |
-| Hosting and CI/CD target (§17) | **PENDING APPROVAL** (REQ-016) |
+| Hosting and CI/CD target (§17) | **PENDING APPROVAL** (REQ-016). Constraint: SPA and `/api` on one domain |
+| Build with dummy data first (§21) | **Approved (11 Dec 2026)**; real data replaces it before launch |
 
 ## 2. System architecture and component boundaries
 
@@ -34,21 +35,23 @@ flowchart LR
     S[Staff user] --> SPA
     SPA[React SPA<br/>Vite build]
   end
-  SPA -- "HTTPS /api/v1 (JSON)" --> API
+  SPA -- "HTTPS, same domain /api/v1<br/>HttpOnly session cookie" --> API
   subgraph Server["Node.js + Express (client/server separated)"]
-    API[Routes] --> MW[Middleware<br/>security, auth, RBAC,<br/>validation, rate limit]
+    API[Routes] --> MW[Middleware<br/>security, CSRF, session, RBAC,<br/>validation, rate limit]
     MW --> CTRL[Controllers]
     CTRL --> SVC[Services<br/>business rules]
     SVC --> REPO[Repositories<br/>data access]
+    SVC --> AUTHSVC[Auth service<br/>sessions]
     SVC --> PDF[PDF service]
     SVC --> MAIL[Email adapter]
     SVC --> FILES[File storage adapter]
     SVC --> WA[WhatsApp adapter<br/>Phase 7]
   end
-  REPO --> DB[(Database<br/>PostgreSQL — pending)]
-  FILES --> OBJ[(Object/file storage<br/>private + public buckets)]
-  MAIL --> SMTP[[Email provider — pending]]
-  WA --> WAP[[WhatsApp Business API — pending, P2]]
+  AUTHSVC -- "verify password, invite, reset<br/>(secret key, server only)" --> SBA[(Supabase Auth)]
+  REPO --> DB[(Supabase Postgres<br/>Data API disabled)]
+  FILES --> OBJ[(Storage: private + public)]
+  MAIL --> SMTP[[Custom SMTP - pending]]
+  WA --> WAP[[WhatsApp Business API - pending, P2]]
 ```
 
 **Boundaries**
@@ -184,7 +187,7 @@ A pure client-rendered SPA exposes little content to non-JavaScript crawlers and
 
 ## 8. Database selection criteria and recommendation
 
-**Status: PENDING APPROVAL (REQ-001).**
+**Status: Confirmed — Supabase (hosted Postgres), 11 Dec 2026.** The comparison below is kept as the decision record.
 
 | Criterion | PostgreSQL | MongoDB |
 |---|---|---|
@@ -198,7 +201,7 @@ A pure client-rendered SPA exposes little content to non-JavaScript crawlers and
 | Ecosystem for Express (pg, Knex, migrations) | Mature | Mature (Mongoose) |
 | Managed hosting availability | Widely available | Widely available |
 
-**Recommendation (Proposed):** **PostgreSQL**, because the core data is strongly relational, quotations need transactional integrity and exact decimals, and reporting needs are likely. `JSONB` covers variable product specs. Final selection remains **pending client confirmation**; all schema below is written to be portable in concept but is Postgres-oriented.
+**Outcome:** the owner chose Supabase, which is hosted PostgreSQL, so the relational/decimal/`JSONB` reasoning above applies. Supabase usage rules: (1) only the Express server connects to the database; (2) the Supabase Data API (auto-generated REST/GraphQL) is **disabled**; (3) RLS stays enabled on every table as a second barrier; (4) separate Supabase projects for development, staging and production; (5) the pooled connection string is used from the server only; (6) migrations live in `server/src/db/migrations/` and are applied with a privileged role, not by clicking in the dashboard.
 
 **Data access (Proposed, pending):** `pg` driver with **Knex.js** for query building and migrations. Rationale: SQL-transparent, JavaScript-native, no TypeScript requirement. Alternatives (Prisma, Sequelize, raw `pg` + `node-pg-migrate`) to be considered in URJ-020. Raw string-concatenated SQL is prohibited (`Rules.md`).
 
@@ -206,12 +209,13 @@ A pure client-rendered SPA exposes little content to non-JavaScript crawlers and
 
 ```mermaid
 erDiagram
-  USERS ||--o{ REFRESH_TOKENS : has
-  USERS ||--o{ AUDIT_LOGS : performs
-  USERS ||--o{ LEADS : owns
-  USERS ||--o{ LEAD_ACTIVITIES : writes
-  USERS ||--o{ QUOTATIONS : creates
-  USERS ||--o{ JOBS : creates
+  AUTH_USERS ||--|| PROFILES : maps
+  PROFILES ||--o{ SESSIONS : has
+  PROFILES ||--o{ AUDIT_LOGS : performs
+  PROFILES ||--o{ LEADS : owns
+  PROFILES ||--o{ LEAD_ACTIVITIES : writes
+  PROFILES ||--o{ QUOTATIONS : creates
+  PROFILES ||--o{ JOBS : creates
   PRODUCT_CATEGORIES ||--o{ PRODUCTS : contains
   PRODUCTS ||--o{ PRODUCT_IMAGES : shows
   FILES ||--o{ PRODUCT_IMAGES : backs
@@ -229,20 +233,17 @@ erDiagram
 
 ## 10. Initial schema (Proposed, Postgres-oriented)
 
-Conventions: `id` = UUID primary key; `created_at`/`updated_at` = `timestamptz`; money `NUMERIC(14,2)`; quantities `NUMERIC(12,3)`; soft-delete via `deleted_at` only where noted. No default values, prices, tax rates or enumerations of business categories are seeded. Items marked `TBD` depend on open questions.
+Conventions: `id` = UUID primary key; `created_at`/`updated_at` = `timestamptz`; money `NUMERIC(14,2)`; quantities `NUMERIC(12,3)`; soft-delete via `deleted_at` only where noted. Dummy seed data is allowed (§21) and must set `is_dummy = true`; nothing is seeded as real. Content tables (`product_categories`, `products`, `tax_rules`, `jobs`, and any seeded `customers`/`leads`) carry `is_dummy boolean not null default false`. Items marked `TBD` depend on open questions.
 
-**users**
-`id`, `email` (unique, case-insensitive), `password_hash`, `full_name`, `phone`, `role` (CHECK in: `super_admin`, `admin`, `sales_manager`, `sales_executive`, `hr` — provisional, REQ-015), `manager_id` (FK users, nullable; for team scoping — Proposed), `is_active`, `failed_login_count`, `locked_until`, `last_login_at`, `must_change_password`, `created_by`, `created_at`, `updated_at`.
+**profiles** *(staff accounts; passwords live only in Supabase Auth)* — `id` (UUID, equals the Supabase `auth.users.id`; this, not the email, links the two systems), `email` (copy for display, unique), `full_name`, `phone`, `role` (CHECK in: `super_admin`, `admin`, `sales_manager`, `sales_executive`, `hr` — provisional, REQ-015), `manager_id` (FK profiles, nullable; team scoping — Proposed), `is_active`, `last_login_at`, `must_change_password`, `is_dummy`, `created_by`, `created_at`, `updated_at`. The role is never read from Supabase `user_metadata`.
 
-**refresh_tokens** — `id`, `user_id`, `family_id`, `token_hash`, `expires_at`, `revoked_at`, `replaced_by`, `ip`, `user_agent`, `created_at`.
-
-**password_resets** — `id`, `user_id`, `token_hash`, `expires_at`, `used_at`, `created_at`.
+**sessions** *(Express-managed, one row per device)* — `id`, `user_id` (FK profiles), `token_hash` (SHA-256 of the random cookie value), `prev_hash`, `prev_valid_until` (short grace window for parallel requests), `created_at`, `last_used_at`, `idle_expires_at`, `absolute_expires_at` (hard cap, never extended), `user_agent`, `ip_hash`, `revoked_at`. A cleanup job removes expired rows (Postgres has no automatic TTL).
 
 **audit_logs** (append-only) — `id`, `actor_user_id` (nullable), `action`, `entity_type`, `entity_id`, `before` (jsonb, redacted), `after` (jsonb, redacted), `ip`, `request_id`, `created_at`.
 
 **files** — `id`, `storage_key`, `original_name`, `mime_type` (server-detected), `size_bytes`, `checksum`, `visibility` (`public`|`private`), `uploaded_by` (nullable for public applicants), `created_at`.
 
-**product_categories** — `id`, `name`, `slug` (unique), `description`, `sort_order`, `is_active`, timestamps. *Rows come from client data (REQ-007); none seeded.*
+**product_categories** — `id`, `name`, `slug` (unique), `description`, `sort_order`, `is_active`, timestamps. *Dummy rows seeded from the working 10-category list (§21); real rows replace them (REQ-007).*
 
 **products** — `id`, `category_id`, `name`, `slug` (unique per category), `sku` (nullable), `short_description`, `description`, `specifications` (jsonb), `list_price` (nullable `NUMERIC`), `price_visible` (bool, default false — REQ-014), `is_active`, `deleted_at`, timestamps.
 
@@ -254,7 +255,7 @@ Conventions: `id` = UUID primary key; `created_at`/`updated_at` = `timestamptz`;
 
 **lead_activities** — `id`, `lead_id`, `actor_user_id` (nullable for system), `activity_type` (`note`|`call`|`email`|`whatsapp`|`status_change`|`assignment`|`follow_up`), `body`, `due_at`, `completed_at`, `metadata` (jsonb), `created_at`. Immutable except follow-up completion.
 
-**tax_rules** — `id`, `name`, `rate_percent`, `is_active`, `effective_from`, `effective_to`. *Empty until the client supplies values (REQ-011).*
+**tax_rules** — `id`, `name`, `rate_percent`, `is_active`, `effective_from`, `effective_to`. *One clearly fake, flagged rule for testing; real values come from REQ-011 before launch.*
 
 **quotations** — `id`, `quote_number` (unique; format TBD — REQ-012), `revision` (int), `lead_id`, `customer_id`, `status`, `currency` (default per REQ-011), `valid_until`, `subtotal`, `discount_total`, `tax_total`, `grand_total`, `terms`, `notes`, `created_by`, `approved_by`, `approved_at`, `sent_at`, `calculation_version`, timestamps. Totals are stored for audit but **recomputed and verified on every write**.
 
@@ -264,22 +265,35 @@ Conventions: `id` = UUID primary key; `created_at`/`updated_at` = `timestamptz`;
 
 **applications** — `id`, `job_id`, `full_name`, `phone`, `email`, `experience_band`, `resume_file_id` (private file), `status` (`new`|`reviewing`|`shortlisted`|`rejected`|`hired` — Proposed), `internal_notes`, `reviewed_by`, `consent_given_at`, `submission_id`, `created_at`, `updated_at`.
 
-**Calculator storage:** intentionally undefined (REQ-002).
+**Calculator storage:** none for now; the calculator is configuration-driven (dummy constants until REQ-002 is answered).
 
 Indexes (Proposed): `leads(owner_user_id, status)`, `leads(created_at)`, `leads(phone)`, `lead_activities(lead_id, created_at)`, `quotations(status)`, `quotations(customer_id)`, `products(category_id, is_active)`, `applications(job_id, status)`, `audit_logs(entity_type, entity_id)`, `audit_logs(created_at)`.
 
-## 11. Authentication and authorization flow — PENDING APPROVAL
+## 11. Authentication and authorization flow — APPROVED (Option D, 11 Dec 2026)
 
-**Proposed design**
+**Division of work**
 
-- Password login at `POST /api/v1/auth/login`. Passwords hashed with Argon2id (fallback bcrypt, cost per Rules) — see `SECURITY_AND_ACCESS.md`.
-- Server returns a **short-lived access token** (JWT, ~15 min) in the response body (kept in memory by the SPA) and sets a **rotating refresh token** in an `HttpOnly; Secure; SameSite=Strict` cookie scoped to `/api/v1/auth`. Refresh tokens are stored hashed with a `family_id` for reuse detection.
-- `POST /auth/refresh` rotates the refresh token; reuse of an old token revokes the whole family. `POST /auth/logout` revokes the family.
-- Authorization header `Authorization: Bearer <access>` on protected calls. Middleware order: `requestId → security headers → CORS → rate limit → authenticate → authorize(permission) → validate → controller`.
-- **Authorization is permission-based**: roles map to permissions in a single server-side permission map; endpoints declare the permission they require. Resource-scoped checks (e.g. "own leads") run in the service layer.
-- State-changing cookie-authenticated endpoints (`/auth/refresh`, `/auth/logout`) require a custom header plus Origin check to mitigate CSRF.
+| Supabase Auth does | Express does |
+|---|---|
+| Stores password hashes, verifies passwords | Receives the login form, calls Supabase with the **server-side** key |
+| Sends invite and password-reset emails (via custom SMTP) | Creates its own **session** and sets the cookie |
+| Email verification, optional TOTP MFA (P2) | Checks session, `profiles.is_active` and role/permission on **every** request |
+| Bans/disables an auth user | Enforces absolute and idle session limits, per-device revoke, audit log |
 
-Alternative considered: server-side session cookies stored in the database/Redis. Simpler for CSRF and revocation, adds session storage and cookie-based CSRF on all endpoints. Either is acceptable; decision in URJ-020/URJ-023 kickoff.
+**Flow**
+
+1. `POST /api/v1/auth/login` (same domain as the SPA). Express rate-limits, validates, and asks Supabase Auth to verify email + password. The Supabase tokens are used only inside this request and then discarded (or kept server-side only if MFA is pending); they are **never sent to the browser**.
+2. Express checks that a `profiles` row exists and `is_active = true`. Otherwise the answer is the same generic "Invalid email or password".
+3. Express creates a `sessions` row and sets the cookie `__Host-sid` = random 256-bit value (only its SHA-256 is stored), flags `HttpOnly; Secure; SameSite=Strict; Path=/`, no `Domain`.
+4. Every protected request: `cookie → session lookup → idle/absolute expiry check → profile active check → authorize(permission) → resource scope check`. Session value is rotated periodically; the previous value stays valid for a short grace window (parallel requests); reuse outside the window revokes that session.
+5. `POST /auth/logout` revokes the session. Password change/reset or user disable revokes **all** sessions of that user. A user can see and revoke their own devices (P1).
+6. CSRF: `SameSite=Strict` + Origin/Referer check (fail closed) + required custom header on every state-changing request (Security §12).
+7. Invites: an authorised user calls `POST /users` → Express creates the Supabase user through the admin API and the `profiles` row in one controlled step (with compensation if the second step fails); the invitee sets a password through our `/accept-invite` page.
+8. **Sign-ups are disabled in Supabase.** A valid Supabase user without an active `profiles` row cannot enter.
+
+Authorization remains permission-based and server-side (map in code; scope helpers own/team/all). The browser needs no Supabase library for auth, and the client must not call Supabase directly.
+
+Consequences: session code is ported in design from the existing Drimora project (per-device sessions, rotation, reuse detection, URL/query redaction) but rewritten for Postgres with a hard absolute lifetime, an idle timeout, and atomic `UPDATE ... RETURNING` rotation covered by a parallel-refresh test.
 
 ## 12. File storage strategy — PENDING APPROVAL
 
@@ -288,6 +302,7 @@ Alternative considered: server-side session cookies stored in the database/Redis
 - Uploads: multipart via a vetted library with size caps, MIME sniffing by content (not extension), random storage keys, no user-supplied paths, optional antivirus scan hook.
 - Private files are served only through authenticated endpoints that check permission, or via short-lived signed URLs. Never directly from a public directory.
 - DB `files` table holds metadata; deletion removes metadata and object.
+- Supabase Storage is an allowed backend behind the adapter: private buckets only for resumes and customer files, accessed through the Express server with the secret key (never from the browser); a public bucket only for product/award images. Final choice remains open.
 
 ## 13. PDF generation strategy — PENDING APPROVAL
 
@@ -316,13 +331,16 @@ Documented in `.env.example` with **placeholders only**. Server variables are va
 | `NODE_ENV` | `development` \| `test` \| `production` | |
 | `PORT` | API port | |
 | `CLIENT_ORIGIN` | Allowed CORS origin(s) | Exact origins, no wildcard in production |
-| `DATABASE_URL` | DB connection string | Secret |
+| `DATABASE_URL` | Supabase Postgres connection string (pooled), server only | Secret |
 | `DB_SSL` | Enable TLS to DB | |
-| `JWT_ACCESS_SECRET` | Signs access tokens | Secret; ≥ 32 random bytes |
-| `JWT_ACCESS_TTL` | Access token lifetime | e.g. `15m` |
-| `REFRESH_TOKEN_TTL_DAYS` | Refresh lifetime | |
-| `COOKIE_DOMAIN`, `COOKIE_SECURE` | Cookie settings | |
-| `PASSWORD_PEPPER` | Optional extra hash secret | Secret, optional |
+| `SUPABASE_URL` | Project URL | Not secret |
+| `SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` key (used by the server for sign-in calls) | Public by design; still not shipped to the client |
+| `SUPABASE_SECRET_KEY` | `sb_secret_…` key (admin API, invites, bans) | **Secret; server only; bypasses RLS** |
+| `SESSION_COOKIE_NAME` | Default `__Host-sid` | |
+| `SESSION_IDLE_MINUTES`, `SESSION_ABSOLUTE_DAYS` | Idle and hard session limits | Values TBD (proposed 30 min / 30 days) |
+| `COOKIE_SECURE` | Force Secure cookies (true except local HTTP dev) | |
+| `ALLOW_DUMMY_DATA` | `true` only in dev/staging; production must be `false` | Launch gate (§21) |
+| `SHOW_DEMO_BADGE` | Show "demo data" label in UI/PDF while dummy data is active | |
 | `STORAGE_DRIVER`, `STORAGE_LOCAL_PATH`, `STORAGE_BUCKET`, `STORAGE_ENDPOINT`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY` | File storage | Keys are secret |
 | `MAX_UPLOAD_MB` | Upload cap | |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Email | Pending REQ-017 |
@@ -330,20 +348,22 @@ Documented in `.env.example` with **placeholders only**. Server variables are va
 | `WHATSAPP_API_TOKEN`, `WHATSAPP_WEBHOOK_SECRET` | Business API | Pending; secret |
 | `LOG_LEVEL` | Logging verbosity | |
 | `RATE_LIMIT_*` | Rate limit tuning | |
-| Client (`VITE_*`): `VITE_API_BASE_URL`, `VITE_SITE_URL`, `VITE_WHATSAPP_NUMBER` | Public build-time values | **Never put secrets in `VITE_*` — they ship to browsers** |
+| Client (`VITE_*`): `VITE_API_BASE_URL` (normally `/api/v1`), `VITE_SITE_URL`, `VITE_WHATSAPP_NUMBER`, `VITE_SHOW_DEMO_BADGE` | Public build-time values | **Never put secrets in `VITE_*` — they ship to browsers** |
 
 ## 16. Environments
 
 | Environment | Purpose | Data |
 |---|---|---|
-| Development | Local work | Local DB, synthetic data only |
+| Development | Local work | Dev Supabase project (or local Supabase), dummy data only |
 | Test | Automated tests (CI) | Ephemeral DB per run |
 | Staging (Proposed) | Client review, pre-release verification | Anonymised/synthetic; never production personal data |
 | Production | Live | Real data; restricted access |
 
+Each environment uses its **own** Supabase project and keys; production keys are never used elsewhere.
+
 ## 17. Deployment architecture and CI/CD — PENDING APPROVAL (REQ-016)
 
-Proposed shape: static client assets served from a CDN/static host (or by a web server such as Nginx) and the Express API as a container or process-managed service behind a reverse proxy with TLS; managed PostgreSQL with automated backups; object storage for files.
+Proposed shape: static client assets served from a CDN/static host (or by a web server such as Nginx) and the Express API as a container or process-managed service behind **one reverse proxy and one domain** (SPA at `/`, API at `/api`) so the session cookie is first-party and CORS is not needed in production; Supabase for database/auth with its automated backups; object storage for files.
 
 CI (Proposed, host-agnostic; example provider GitHub Actions): on every pull request run install (lockfile-frozen), lint, unit tests, integration tests with an ephemeral DB, build, `npm audit` (reported, with triage rules). On merge to main: build artifacts and deploy to staging; production deploy by manual approval. Database migrations run as an explicit, reviewable step with a rollback plan.
 
@@ -351,7 +371,7 @@ CI (Proposed, host-agnostic; example provider GitHub Actions): on every pull req
 
 - **Logging:** structured JSON logs (Pino-style), request ID, no passwords/tokens/personal data bodies; separate audit log table for sensitive business actions.
 - **Monitoring:** `/health` (liveness) and `/ready` (DB check); uptime monitoring and error tracking (provider pending); alerts for 5xx rate, auth-failure spikes, disk/DB capacity.
-- **Backups:** automated daily DB backups with point-in-time recovery if the host supports it; file storage versioning or backup; restore tested at least before launch and periodically (targets in `SECURITY_AND_ACCESS.md` §19).
+- **Backups:** automated daily DB backups with point-in-time recovery if the Supabase plan supports it (plan and retention to be confirmed, REQ-031, and checked against current Supabase docs before launch); file storage versioning or backup; restore tested at least before launch and periodically (targets in `SECURITY_AND_ACCESS.md` §19).
 - **Error handling:** central error middleware maps known errors to codes; unknown errors return a generic 500 with `requestId`; details only in logs. `unhandledRejection`/`uncaughtException` handlers log and exit for supervisor restart. Frontend has a global error boundary.
 
 ## 19. Scalability and maintainability
@@ -371,24 +391,45 @@ CI (Proposed, host-agnostic; example provider GitHub Actions): on every pull req
 | `express-rate-limit` | Abuse prevention |
 | `pino` (+ `pino-http`) | Structured logging |
 | `knex` + `pg` | DB access and migrations |
-| `argon2` (or `bcrypt`) | Password hashing |
-| `jsonwebtoken` | Access tokens |
+| `@supabase/supabase-js` (server only) | Supabase Auth admin/verification calls |
+| `cookie-parser` | Read the session cookie |
 | `multer` (or equivalent) | Multipart uploads |
 | `pdfkit` | Quotation PDFs |
 | `vitest` + React Testing Library | Frontend tests |
 | `supertest` + test runner | API tests |
-| `eslint`, `prettier` | Code quality |
+| `react`, `react-dom` | UI library (confirmed stack) |
+| `vite` | Build tool and dev server (confirmed stack) |
+| `@vitejs/plugin-react` | React support in Vite (JSX, fast refresh) |
+| `@tailwindcss/vite` | Tailwind CSS integration for Vite |
+| `eslint`, `@eslint/js`, `globals` | Linting and environment globals |
+| `eslint-plugin-react`, `eslint-plugin-react-hooks` | React and Rules-of-Hooks lint rules (Rules §4) |
+| `eslint-plugin-jsx-a11y` | Accessibility lint rules (WCAG 2.2 AA target, NFR-02) |
+| `eslint-config-prettier` | Stops ESLint and Prettier from conflicting |
+| `prettier` | Code formatting |
 | `dotenv` | Local env loading |
 
   Any library not in this list needs a documented purpose before adoption (`Rules.md` §7).
 
-## 20. Decisions requiring approval (summary)
+## 20. Decisions status (summary)
 
-1. Database: PostgreSQL (REQ-001).
-2. Data access: Knex + pg.
-3. Auth: JWT access + rotating refresh cookie vs server sessions.
-4. SEO rendering: Option B + A.
-5. File storage provider and PDF engine.
-6. Email provider (REQ-017); hosting/CI (REQ-016).
-7. Roles and permissions (REQ-015).
-8. Quotation numbering/tax approach (REQ-011/012).
+| # | Decision | Status |
+|---|---|---|
+| 1 | Database | Done: Supabase (D-01) |
+| 2 | Auth mechanism | Done: Supabase Auth + Express session cookie (D-02, D-03) |
+| 3 | Data access: Knex + pg | Proposed, confirmed in URJ-020 |
+| 4 | SEO rendering: Option B + A | Pending approval |
+| 5 | File storage provider and PDF engine | Pending approval |
+| 6 | Email provider (custom SMTP is required for production, REQ-017); hosting/CI (REQ-016) | Pending |
+| 7 | Roles and permissions | Provisional (REQ-015) |
+| 8 | Quotation numbering/tax approach | Dummy now; real REQ-011/012 before launch |
+
+## 21. Dummy-data strategy (approved 11 Dec 2026)
+
+Goal: complete the whole site and staff app with dummy data, then swap in real data without rewriting code.
+
+- **Where dummy data lives (only here):** `client/src/content/dummy/` (public content, placeholder images), `server/src/db/seeds/dummy/` (database seeders, one file per module), calculator/pipeline/tax configuration marked dummy. Components contain no business copy or numbers.
+- **Flagging:** database rows carry `is_dummy = true`; config files carry `"dummy": true`; the UI shows a small "Demo data" label when `SHOW_DEMO_BADGE=true`; quotation PDFs built on dummy data show a "DEMO" watermark.
+- **Look of dummy values:** `example.com` emails, phone `0000000000` style numbers, sample names such as "Sample Person 1", generated neutral SVG placeholder images, fake registration numbers that cannot be mistaken for real ones. No real people, brands, GST/CIN numbers, certificate IDs, or text/images copied from the reference site.
+- **Replacement:** real data arrives through the admin screens (database content) or by replacing the content files (public pages). `docs/DUMMY_DATA_REGISTER.md` lists every dummy item, where it lives and who supplies the real value.
+- **Launch gate (URJ-073):** production must have `ALLOW_DUMMY_DATA=false`; a check fails the build/deploy if any `is_dummy` row exists, if dummy packs are imported in a production bundle, or if dummy staff users exist. Production bootstrap creates the real Super Admin only.
+- **Staff test users** in dev/staging are dummy accounts created through the same invite flow; they are never copied to production.

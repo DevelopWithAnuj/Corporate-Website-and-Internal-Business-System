@@ -1,0 +1,85 @@
+# URJAVYA POWER PRIVATE LIMITED: Website and Business System
+
+Corporate website plus internal tools (CRM, quotations, calculator, staff dashboard) for URJAVYA POWER PRIVATE LIMITED.
+
+**Status:** Phase 1 (foundation). The documentation package is complete; implementation is starting ticket by ticket. See `docs/Memory.md` for the live progress record.
+
+> The whole site is first built with **dummy data**. Real data replaces it before launch. Nothing in this repository is real company information until the launch gate (URJ-073) passes. See `docs/DUMMY_DATA_REGISTER.md`.
+
+## Approved stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React, JavaScript, Vite, HTML/CSS, Tailwind CSS |
+| Backend | Node.js, Express.js, JavaScript, REST APIs |
+| Database and auth | Supabase (hosted Postgres) and Supabase Auth; staff sessions are issued by the Express server |
+
+Not used: Next.js, other frameworks or runtimes, TypeScript (unless approved later). Full rules: `docs/Rules.md`.
+
+## Repository layout
+
+```text
+.
+├── client/     React + Vite app (URJ-002)
+├── server/     Express API (created by ticket URJ-003)
+├── docs/       Requirements, architecture, rules, security, tickets, phases
+├── .env.example
+├── .nvmrc
+└── README.md
+```
+
+`server/` is an empty placeholder until ticket URJ-003.
+
+## Prerequisites
+
+- Node.js version from `.nvmrc` (currently **26**, an LTS release line). Use `nvm use` or an equivalent.
+- A Supabase development project (required from ticket URJ-020 onward; owner to provide, REQ-031).
+- Git.
+
+## Setup
+
+Run commands are added here as the tickets that create them land. Until then there is nothing to install or start.
+
+| Task | Command | Available from |
+|---|---|---|
+| Install client | `cd client && npm install` | URJ-002 |
+| Run client (http://localhost:5173) | `cd client && npm run dev` | URJ-002 |
+| Lint, format check, build client | `cd client && npm run lint`, `npm run format:check`, `npm run build` | URJ-002 |
+| Install and run server | `TBD` | URJ-003 |
+| Run tests | `TBD` | URJ-004 |
+| CI | automatic on pull requests | URJ-005 |
+
+### Environment variables
+
+1. Copy the `SERVER` block of `.env.example` to `server/.env`.
+2. Copy the `CLIENT` block to `client/.env`.
+3. Replace every `CHANGE_ME` with your own value. Never commit `.env` files.
+4. `VITE_*` variables reach every browser, so never put a secret in them.
+
+## Documentation
+
+| File | Purpose |
+|---|---|
+| `docs/PRD.md` | What we build and why; open questions; decision log |
+| `docs/TECHNICAL_ARCHITECTURE.md` | Architecture, API conventions, schema, auth flow |
+| `docs/Rules.md` | Mandatory implementation rules, including AI-assistant rules |
+| `docs/SECURITY_AND_ACCESS.md` | Security model, roles, Supabase controls |
+| `docs/FRONTEND_SPECIFICATION.md` | UI and interaction specification |
+| `docs/FEATURE_TICKETS.md` | Implementable tickets (URJ-001 to URJ-073) |
+| `docs/Phases.md` | Delivery plan |
+| `docs/DUMMY_DATA_REGISTER.md` | Every dummy item and how to replace it |
+| `docs/Memory.md` | Current progress, decisions, blockers, next action |
+
+## Working agreement (summary of `docs/Rules.md`)
+
+- One ticket per branch and pull request. Branch name: `type/URJ-123-short-name`.
+- Commit messages use Conventional Commits with the ticket ID, for example `feat(leads): add lead search filters (URJ-040)`.
+- `main` is protected (set this up when the repository host is chosen): pull request and review required, CI must pass, no direct pushes, no force-push.
+- A pull request states the ticket ID, what changed, how it was tested **with real command output**, screenshots for UI, migration notes, and which docs were updated.
+- Update the relevant document in the same pull request as any change to behaviour, data model, API, permissions or environment variables.
+- Never commit secrets, `.env` files, `node_modules`, build output, uploads or database dumps.
+- Ticket done means the Definition of Done in `docs/Rules.md` section 16.
+
+## Security
+
+Report vulnerabilities privately to the project owner, not in public issues. Security rules live in `docs/SECURITY_AND_ACCESS.md`.

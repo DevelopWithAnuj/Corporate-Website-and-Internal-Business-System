@@ -2,7 +2,7 @@
 
 **Project:** URJAVYA POWER PRIVATE LIMITED
 **Document:** 04 of 07 · `docs/SECURITY_AND_ACCESS.md`
-**Status:** Draft v0.1 — **all roles, permissions and thresholds are provisional until approved by the client (REQ-015).**
+**Status:** Draft v0.2 (11 Dec 2026) — Supabase Auth with Express-managed sessions approved (D-02, D-03). **Roles, permissions and thresholds remain provisional until approved by the client (REQ-015).**
 
 Labels follow `PRD.md` §0. Values written `TBD` are undecided and must not be guessed in code.
 
@@ -30,15 +30,16 @@ Labels follow `PRD.md` §0. Values written `TBD` are undecided and must not be g
 
 ## 3. Authentication and session management
 
-Mechanism **pending approval** (`TECHNICAL_ARCHITECTURE.md` §11). Proposed requirements regardless of mechanism:
+Approved design (Option D, `TECHNICAL_ARCHITECTURE.md` §11): **Supabase Auth checks the password; the Express server issues and controls the session.**
 
-- Email + password for staff. No public registration; accounts created by an authorised user.
-- **Access token** short-lived (~15 min), held **in JavaScript memory only** — never `localStorage`/`sessionStorage`. **Refresh token** in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie restricted to the auth path, rotated on every use, stored hashed; reuse of a rotated token revokes the whole token family and forces re-login.
-- Absolute session lifetime (value `TBD`, proposed ≤ 30 days for refresh) and idle timeout for the staff app (`TBD`, proposed 30 min of inactivity).
-- Logout revokes the refresh family. Password change/reset revokes all sessions for that user. Disabling a user (`is_active=false`) takes effect immediately for new requests (access token validity is re-checked against user state on sensitive routes or tokens are kept very short).
-- Generic login errors ("Invalid email or password"); constant-time comparison; no user enumeration via timing or messages.
-- Account lockout after repeated failures (proposed 5 failures → temporary lock with exponential backoff), combined with IP and account rate limits.
-- MFA (TOTP) for Super Admin and Administrator — **Proposed, P2**; decision with client.
+- Staff sign in with **email + password only** (no Google/GitHub). No public registration; Supabase sign-ups are disabled; accounts are created by invitation.
+- **The browser never receives a Supabase token** and never uses `supabase-js` for auth. It holds one cookie: `__Host-sid`, a random 256-bit value, flags `HttpOnly; Secure; SameSite=Strict; Path=/`, no `Domain`. Only its SHA-256 is stored server-side. Nothing sensitive goes in `localStorage`/`sessionStorage`.
+- **Per-device sessions** (`sessions` table). Periodic rotation of the cookie value with a short grace window for parallel requests; reuse of an old value outside the window revokes that session.
+- **Limits:** idle timeout (`TBD`, proposed 30 min) and an **absolute lifetime that refresh never extends** (`TBD`, proposed 30 days). Sessions expire server-side; a cleanup job deletes old rows.
+- **Immediate revocation:** logout revokes one session; password change/reset and user disable revoke **all** sessions of that user; every request re-checks `profiles.is_active`.
+- Login errors are generic ("Invalid email or password"); no user enumeration through messages or timing (do the same amount of work for unknown emails).
+- **Lockout without self-DoS:** throttle by account **and** IP with progressive delays instead of a fixed hard lock that anyone can trigger on someone else's account; admins can unlock. Limits are tuned for a shared office IP (a staff team behind one address must not block each other).
+- Super Admin and Administrator **MFA (TOTP) is P2**; keep two Super Admin accounts so one lost device cannot lock the system out; document recovery. Whether Supabase provides backup codes was not confirmed.
 
 ## 4. Role-based access control (RBAC)
 
@@ -52,7 +53,7 @@ Mechanism **pending approval** (`TECHNICAL_ARCHITECTURE.md` §11). Proposed requ
 | **Sales Executive** | Individual seller: own leads/customers/quotations |
 | **HR** | Careers: jobs and applications only |
 
-Permissions live in one server-side permission map (e.g. `leads:read:own`, `leads:read:team`, `leads:read:all`). Roles are bundles of permissions. Adding or changing a role is a reviewed code change plus a doc update.
+Roles are stored only in `profiles.role` (server side). **Never read a role from Supabase `user_metadata`** (a signed-in user can edit it), and do not use `app_metadata` for live decisions because it changes only when a token refreshes. Permissions live in one server-side permission map (e.g. `leads:read:own`, `leads:read:team`, `leads:read:all`). Roles are bundles of permissions. Adding or changing a role is a reviewed code change plus a doc update.
 
 ### 4.2 Role–permission matrix (provisional)
 
@@ -98,7 +99,7 @@ Legend: **✔** all records · **T** own team's records (users whose `manager_id
 |---|---|---|
 | Public pages (`/`, `/about`, `/products…`, `/careers`, `/contact`) | open | public read endpoints: `GET /products`, `GET /product-categories`, `GET /jobs?status=open` — return only active/published, public-safe fields |
 | Public submissions | forms | `POST /enquiries`, `POST /applications` — validated, rate-limited, bot-resistant, no auth |
-| Auth | `/login`, reset | `POST /auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password` |
+| Auth | `/login`, `/forgot-password`, `/reset-password`, `/accept-invite` | `POST /auth/login`, `/auth/logout`, `GET /auth/me`, `POST /auth/forgot-password`, `/auth/reset-password`, `/auth/accept-invite` |
 | Staff app `/app/*` | `RequireAuth` + `RequirePermission` for UX | **Every** `/api/v1/*` route other than the public ones above requires `authenticate` + `authorize(permission)` |
 | Health | — | `/health`, `/ready` — no sensitive data |
 
@@ -117,11 +118,12 @@ The staff area (`/app/*`) and CRM routes send `X-Robots-Tag: noindex` and are ex
 
 ## 7. Password storage and account recovery
 
-- Hash with **Argon2id** (memory-hard) using current recommended parameters, or bcrypt with cost ≥ 12 if Argon2 is unavailable; unique salt per hash (handled by the library). Optional pepper from env.
-- Password policy: minimum 12 characters, check against a common-password list, no composition gimmicks; allow passphrases and password managers; maximum length sane (e.g. 128) to avoid DoS.
-- Never log, email, or display passwords. Initial passwords are one-time and `must_change_password=true`.
-- **Recovery:** `forgot-password` always responds identically whether or not the email exists; sends a single-use, high-entropy token (stored hashed, expires in ~30 min); reset revokes all sessions and notifies the account email. Rate limited per IP and per account. Requires email provider (REQ-017); until then admins reset passwords via an audited action.
-- Super Admin bootstrap is a one-time CLI script reading credentials from the environment/prompt, not a hardcoded default account.
+- **Supabase Auth stores and verifies passwords** (hashing is Supabase's job; we do not store or hash passwords). Configure the password policy in Supabase: minimum 12 characters, leaked-password protection if the plan offers it (check availability), generous maximum length.
+- Never log, email or display passwords. Invites use a one-time link; the invitee sets the password on first use (`must_change_password` for any admin-set temporary value).
+- **Recovery** is Supabase's reset email, delivered through **custom SMTP** (Supabase's built-in email is limited to 2 messages per hour, only to project team addresses, and is not for production). The reset link lands on our `/reset-password` page; the new password is set **through the Express server**, which then revokes all sessions of that user and writes an audit entry.
+- Responses to forgot-password are identical whether or not the email exists, and the work done does not reveal it (send in the background); add a per-email cooldown so an inbox cannot be flooded.
+- Redirect URL allow-list in Supabase contains exact URLs only (no wildcards).
+- Super Admin bootstrap is a one-time CLI script that creates the user via the Supabase admin API plus the `profiles` row; no default credentials.
 
 ## 8. Request validation and security controls
 
@@ -163,7 +165,7 @@ Additional abuse controls for public forms: hidden honeypot field, minimum time-
 ## 12. Cross-site scripting and CSRF
 
 - **XSS:** React's default escaping; ban `dangerouslySetInnerHTML` unless sanitised and approved; strict CSP; validate and escape user text in PDFs/emails; do not store HTML. Uploaded SVGs are disallowed or sanitised (prefer disallowed). Set correct `Content-Type` and `nosniff` for downloads; serve user uploads from a separate path/origin with `Content-Disposition` as appropriate.
-- **CSRF:** API uses bearer access tokens in headers (not automatically sent by browsers), which is not CSRF-prone. The only cookie-authenticated endpoints (`/auth/refresh`, `/auth/logout`) are protected by `SameSite=Strict`, an Origin/Referer check, and a required custom header. If the team chooses server-side session cookies instead, add CSRF tokens (double-submit or synchroniser) to all state-changing routes.
+- **CSRF:** the session is a cookie, so every state-changing request (POST/PUT/PATCH/DELETE) must pass **all** of: `SameSite=Strict` cookie, an Origin (or Referer) check against the allowed origin that **fails closed** when both are missing, and a required custom header (e.g. `X-Requested-With`). Add synchroniser tokens if cross-site embedding is ever needed. Because of `SameSite=Strict`, opening the site from an email link may need one reload before the session cookie is sent; this is accepted.
 - Clickjacking prevented by `frame-ancestors`.
 
 ## 13. Secure file uploads and private document access
@@ -223,7 +225,7 @@ Requirements: the application DB role can insert but not update/delete audit row
 | Applications/resumes | Short fixed period after decision (e.g. 6–12 months) — `TBD`; delete resume files on expiry | Pending REQ-019/022 |
 | Audit logs | Minimum 12 months; longer for security events — `TBD` | Proposed |
 | Application logs | 30–90 days | Proposed |
-| Database backups | Automated daily; point-in-time recovery if provider supports; retain 30 days (tunable); encrypted; stored separately from primary | Proposed |
+| Database backups | Automated daily; point-in-time recovery if the Supabase plan supports it; retain 30 days (tunable); encrypted; stored separately from primary. What the plan provides must be confirmed (REQ-031) | Proposed |
 | File backups | Versioning or periodic copy | Proposed |
 | Recovery targets | RPO ≤ 24 h (≤ 1 h with PITR); RTO ≤ 8 h — to be agreed | Proposed |
 | Restore test | Before launch and at least every 6 months; results recorded | Proposed |
@@ -248,3 +250,57 @@ Deleted data in backups expires with the backup retention window; document this 
 7. Backup restore demonstrated successfully.
 8. Zero open critical/high findings; medium findings triaged with owners.
 9. Roles/permissions matrix approved by the client and matches the implemented permission map.
+10. No dummy data in production (launch gate URJ-073) and the Supabase checklist in §21 is complete.
+
+---
+
+## 21. Supabase and integration controls
+
+Checks marked **(docs)** were confirmed against Supabase's published documentation on 11 Dec 2026; **(design)** items follow from our architecture; **(to verify)** items must be confirmed in the dashboard or docs before launch.
+
+### 21.1 Supabase configuration checklist (URJ-020, re-checked in URJ-066)
+
+| # | Control | Basis |
+|---|---|---|
+| S1 | Disable public sign-ups; create users only through the admin API/invites. Also deny entry in Express unless an active `profiles` row exists. | Setting is in the dashboard auth settings (**to verify** the exact current name); Express check is **(design)** |
+| S2 | **Disable the Data API** (we never use it from the browser). Keep RLS on for every table anyway, with no permissive policies. Tables in an exposed schema without RLS are readable through the anon key. | **(docs)** |
+| S3 | Use the new key types: `sb_publishable_…` and `sb_secret_…`. The secret key bypasses RLS and lives only in server env, never in the repo, `VITE_*`, logs or screenshots. Supabase states the legacy `anon`/`service_role` keys are being deprecated by the end of 2026. | **(docs)** |
+| S4 | Express is the real gatekeeper: RLS will not catch a missing permission check, so each endpoint has role and scope tests. | **(design)** |
+| S5 | Never trust `user_metadata` for roles; roles come from `profiles`. | **(docs)** |
+| S6 | Custom SMTP before any real user; built-in email is 2 messages/hour and team-addresses only, custom SMTP starts at a low default (30/hour) that is adjustable under Auth rate limits. | **(docs)** |
+| S7 | Supabase Auth has its own rate limits; a shared office IP and direct password guessing against Supabase bypassing our throttle are open risks: tune limits, consider CAPTCHA, monitor failed logins. | **(to verify)** exact per-IP limits |
+| S8 | Separate Supabase project and keys per environment; dashboard access limited to named people with MFA; offboarding checklist. | **(design)** |
+| S9 | Availability: Supabase outage blocks new logins (existing Express sessions keep working until expiry). Use a paid plan for production; confirm backup/PITR features and retention. | **(to verify)** plan details |
+
+### 21.2 Integration risks (Supabase ↔ Express)
+
+| # | Risk | Control |
+|---|---|---|
+| I1 | Linking users by email lets an email change give access to the wrong person. | Link by Supabase user UUID (`profiles.id`); email changes only by admin action. |
+| I2 | Password reset in Supabase leaves Express sessions alive. | Passwords are changed through Express, which revokes all sessions; test it. |
+| I3 | Disabled in one system, active in the other. | `profiles.is_active` checked on every request; disabling also bans the Supabase user. |
+| I4 | MFA step (P2) holds Supabase tokens between password and TOTP. | Keep server-side only, encrypted, short TTL; a "pending MFA" session grants nothing. |
+| I5 | User creation is two steps (Supabase user, then profile). | One service with compensation/reconcile job; test the failure path. |
+| I6 | Cookie scope: a `Domain` attribute exposes it to sibling subdomains. | `__Host-` prefix, no `Domain`, `SameSite=Strict`. |
+| I7 | XSS can still act as the user (HttpOnly only stops cookie theft). | Strict CSP, output escaping, no raw HTML, no third-party scripts. |
+
+### 21.3 Risks when porting the Drimora session code
+
+| # | Risk | Control |
+|---|---|---|
+| P1 | Mongo's atomic `findOneAndUpdate` rotation does not translate by copy. | Single `UPDATE … WHERE token_hash = $1 … RETURNING`; a test with parallel refreshes. |
+| P2 | No automatic TTL in Postgres. | Scheduled cleanup of expired sessions. |
+| P3 | Existing URL redaction hides path tokens but not query strings (`?code=`, `token_hash=`). | Redact sensitive query keys in request logs and error logs. |
+| P4 | Mongo-specific error mapping (`CastError`, `11000`). | Map Postgres error codes (e.g. `23505`) to generic messages; never expose constraint names. |
+| P5 | Fixed lockout can be abused and shared IPs hit limits. | Progressive throttling per account+IP, admin unlock, limits sized for offices. |
+| P6 | The old design extends session life on every refresh. | Absolute lifetime cap plus idle timeout. |
+| P7 | Grace window lets a just-rotated value work briefly. | Keep it short (about 10 s) and alert on reuse outside it. |
+| P8 | Old tests rely on Mongo mocks. | New integration tests against a real test database. |
+
+### 21.4 New controls needed beyond the Drimora code
+
+Invite flow (one-time link, short expiry); privilege-escalation rules (§6); audit log with role changes, disables and logins (§17); admin unlock; last-Super-Admin protection; tests for every item above.
+
+### 21.5 Acceptance (adds to §20)
+
+Anon key cannot read or write any table (verified by an attempted call); sign-up via the Supabase API is refused; a Supabase user without an active profile cannot get a session; password reset ends every old session; a stolen-and-replayed rotated cookie revokes the session; production has `ALLOW_DUMMY_DATA=false`.

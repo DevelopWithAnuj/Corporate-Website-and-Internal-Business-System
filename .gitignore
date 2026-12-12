@@ -1,0 +1,68 @@
+# ---- Secrets and environment (never commit real values) ----
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# ---- Dependencies ----
+node_modules/
+**/node_modules/
+
+# ---- Build output and reports ----
+dist/
+build/
+coverage/
+.vite/
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# ---- Logs ----
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---- Uploaded and generated files (resumes, images, PDFs) ----
+server/uploads/
+server/storage/
+uploads/
+storage/
+*.generated.pdf
+
+# ---- Database dumps and local databases (never commit real data) ----
+*.dump
+*.bak
+*.sqlite
+*.sqlite3
+*.db
+backups/
+dumps/
+
+# ---- Local Supabase tooling state ----
+supabase/.temp/
+supabase/.branches/
+.supabase/
+
+# ---- Editors and OS ----
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
+
+# ---- Misc caches ----
+.cache/
+.eslintcache
+.parcel-cache/
+

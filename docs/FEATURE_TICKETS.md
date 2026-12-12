@@ -2,7 +2,7 @@
 
 **Project:** URJAVYA POWER PRIVATE LIMITED
 **Document:** 06 of 07 · `docs/FEATURE_TICKETS.md`
-**Status:** Draft v0.1 — tickets derive from `PRD.md`. Tickets depending on Pending decisions say so explicitly and must not start until the decision is recorded.
+**Status:** Draft v0.2 (11 Dec 2026) — tickets derive from `PRD.md`; Supabase stack and dummy-data build approved (PRD §19). **Dummy-data rule:** where a ticket says content or a rule is "supplied", "confirmed" or "signed off", the build uses the dummy pack (Rules §17) and the real value is required before launch (URJ-073). Tickets still say when a Pending decision truly blocks work.
 
 ---
 
@@ -87,11 +87,11 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-006 — Client discovery and blocker resolution
 - **Priority:** P0 · **Milestone/Phase:** M2 / 0 · **Effort:** 2–4 days of effort spread over client availability · **⚠ uncertain**
-- **Description:** Run discovery sessions to resolve PRD open questions that block later phases; record answers in the PRD with who decided and when.
+- **Description:** Run discovery sessions to resolve PRD open questions; record answers in the PRD with who decided and when. Not a build blocker (dummy data is used meanwhile, Rules §17); all answers are required before launch.
 - **Business purpose:** Avoid building on assumptions.
 - **Prerequisites:** None.
 - **Files/modules:** `docs/PRD.md` §18.3; decision notes.
-- **Implementation requirements:** Cover at minimum REQ-001 to REQ-005, REQ-007, REQ-011, REQ-012, REQ-015, REQ-016, REQ-021. Produce a decision list marking each item Confirmed/Rejected/Still pending. Update affected docs.
+- **Implementation requirements:** Cover at minimum REQ-002 to REQ-006, REQ-011, REQ-012, REQ-015, REQ-016, REQ-017, REQ-021, REQ-031, REQ-032 (REQ-001 is already resolved: Supabase). Produce a decision list marking each item Confirmed/Rejected/Still pending. Update affected docs.
 - **Acceptance criteria:** Each blocking question has a status and owner; blockers for the next phase are resolved or explicitly deferred with client agreement.
 - **Required tests:** Document review checklist (no contradictions across docs).
 - **Definition of Done:** Global (docs-only) + client acknowledgement recorded.
@@ -168,7 +168,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Business purpose:** One consistent way to call the backend.
 - **Prerequisites:** URJ-003 (envelope), URJ-010.
 - **Files/modules:** `client/src/services/apiClient.js`, `hooks/useAsync.js`, `utils/format.js`.
-- **Implementation requirements:** No tokens in `localStorage`; hook points for auth token injection added in URJ-028; errors expose `code`, `message`, `requestId`.
+- **Implementation requirements:** Same-origin calls with `credentials: 'include'` and the CSRF header; no tokens in browser storage; 401 handling hook added in URJ-028; errors expose `code`, `message`, `requestId`.
 - **Acceptance criteria:** Calls against the health endpoint work; error envelope converts to a typed error; aborted requests do not set state.
 - **Required tests:** Unit tests with mocked fetch (success, error envelope, network failure, abort).
 - **Definition of Done:** Global.
@@ -181,10 +181,10 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Priority:** P0 · **Milestone/Phase:** M3 / 2 · **Effort:** 2–3 days · **⚠ uncertain** (content-dependent)
 - **Description:** Build Home per Frontend Spec §8 using client-supplied content/config; sections that depend on missing data render nothing or a clearly marked placeholder (dev only).
 - **Business purpose:** First impression and primary conversion path.
-- **Prerequisites:** URJ-011, URJ-012, URJ-007 (content as available).
+- **Prerequisites:** URJ-011, URJ-012, URJ-071.
 - **Files/modules:** `pages/Home.jsx`, `features/home/*`, content config.
-- **Implementation requirements:** No fabricated claims, statistics, testimonials or certificates; CTAs link to Contact/Products; hero image optimised with dimensions set.
-- **Acceptance criteria:** Renders responsive layout at 360/768/1280; all copy traceable to supplied content; Lighthouse results recorded.
+- **Implementation requirements:** Content comes from the dummy pack (URJ-071); no real-looking claims, statistics or testimonials; CTAs link to Contact/Products; hero image optimised with dimensions set.
+- **Acceptance criteria:** Renders responsive layout at 360/768/1280; all copy comes from the content pack (dummy now, real later); Lighthouse results recorded.
 - **Required tests:** Render test; link tests; Lighthouse/axe results recorded (actual).
 - **Definition of Done:** Global.
 
@@ -192,9 +192,9 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Priority:** P0 · **Milestone/Phase:** M3 / 2 · **Effort:** 1–1.5 days · **⚠ uncertain**
 - **Description:** About page per spec with client-supplied text.
 - **Business purpose:** Explain who the company is.
-- **Prerequisites:** URJ-011, URJ-007.
+- **Prerequisites:** URJ-011, URJ-071.
 - **Files/modules:** `pages/About.jsx`, content config.
-- **Implementation requirements:** Original wording from client content only.
+- **Implementation requirements:** Dummy text from the content pack; original wording only (no reference-site text).
 - **Acceptance criteria:** Page matches spec; semantic headings; responsive.
 - **Required tests:** Render + a11y checks.
 - **Definition of Done:** Global.
@@ -203,9 +203,9 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Priority:** P1 · **Milestone/Phase:** M3 / 2 · **Effort:** 1–1.5 days · **⚠ uncertain**
 - **Description:** Data-driven profile grid for client-confirmed leaders.
 - **Business purpose:** Credibility.
-- **Prerequisites:** URJ-011, REQ-010 answered.
+- **Prerequisites:** URJ-011, URJ-071.
 - **Files/modules:** `pages/Leadership.jsx`, `features/leadership/*`, content config (JSON).
-- **Implementation requirements:** No people displayed unless supplied; alt text required; handles zero/one/many entries.
+- **Implementation requirements:** Dummy people (clearly fake names, generic avatar) from the content pack; alt text required; handles zero/one/many entries.
 - **Acceptance criteria:** Renders supplied entries; empty config hides the page link and shows a safe empty page.
 - **Required tests:** Render tests with 0/1/many items.
 - **Definition of Done:** Global.
@@ -214,9 +214,9 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Priority:** P1 · **Milestone/Phase:** M3 / 2 · **Effort:** 1.5–2 days · **⚠ uncertain**
 - **Description:** Gallery/list with accessible lightbox for verified awards/certificates.
 - **Business purpose:** Trust signals.
-- **Prerequisites:** URJ-011, REQ-010 answered, documents supplied with publishing permission.
+- **Prerequisites:** URJ-011, URJ-071.
 - **Files/modules:** `pages/AwardsCertificates.jsx`, `features/awards/*`, content config.
-- **Implementation requirements:** Only verified items; lightbox keyboard accessible; images optimised; PDFs linked only if public.
+- **Implementation requirements:** Dummy certificates (generated placeholder images titled "Sample Certificate"); lightbox keyboard accessible; images optimised; PDFs linked only if public.
 - **Acceptance criteria:** Items open in lightbox, Esc closes, focus returns; empty state safe.
 - **Required tests:** Component tests for lightbox focus behaviour.
 - **Definition of Done:** Global.
@@ -243,54 +243,62 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Required tests:** Automated axe run; recorded Lighthouse (Accessibility, SEO) results — actual numbers.
 - **Definition of Done:** Global.
 
+### URJ-071 — Dummy content pack (frontend)
+- **Priority:** P0 · **Milestone/Phase:** M3 / 2 · **Effort:** 2–3 days
+- **Description:** Create the clearly fake, swappable content for all public pages and placeholder images.
+- **Business purpose:** Lets the whole public site be built and reviewed before real content exists.
+- **Prerequisites:** URJ-009, URJ-010.
+- **Files/modules:** `client/src/content/dummy/*` (company, about, leadership, awards, home, legal), generated SVG placeholders, `DummyBadge` component, `docs/DUMMY_DATA_REGISTER.md`.
+- **Implementation requirements:** Follow Rules §17: `example.com` emails, `0000000000` phones, "Sample Person n", "Sample Certificate", own SVG placeholders, no reference-site text/images, no real-looking registration numbers; one content API used by pages (so real content replaces dummy by editing files); `dummy: true` flags; optional "Demo data" label via `VITE_SHOW_DEMO_BADGE`.
+- **Acceptance criteria:** Every public page renders fully from the pack; no page contains business copy outside `content/`; the register lists each item; a script lists every content file still marked dummy.
+- **Required tests:** Unit test that every content file declares `dummy`; component test for the badge toggle.
+- **Definition of Done:** Global + register updated.
+
 ---
 
 ## Milestone 4 — Database and authentication (Phase 3)
 
-### URJ-020 — Database decision record and development environment
-- **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 1–1.5 days · **⚠ uncertain** (depends on REQ-001, REQ-016)
-- **Description:** Record the approved database and access library in an ADR; provide a reproducible local DB setup.
-- **Business purpose:** Unblocks all data work with an approved choice.
-- **Prerequisites:** REQ-001 confirmed.
-- **Files/modules:** `docs/TECHNICAL_ARCHITECTURE.md` §8 update, ADR note, local setup instructions (e.g. container compose file if approved), `.env.example`.
-- **Implementation requirements:** Document why the choice was made; define least-privilege DB roles (app vs migration); no production credentials.
-- **Acceptance criteria:** A new developer can start a local DB by following the README; ADR states decision, date, approver.
-- **Required tests:** Fresh-machine setup walkthrough recorded.
-- **Definition of Done:** Global.
-
+### URJ-020 — Supabase project setup, hardening and decision record
+- **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 1.5–2.5 days · **⚠ uncertain** (project ownership, plan, region: REQ-031)
+- **Description:** Create the development Supabase project, apply the Security §21.1 configuration, and record the stack decision (Supabase DB + Auth, Knex/pg) in the architecture doc.
+- **Business purpose:** Safe, reproducible foundation for data and authentication.
+- **Prerequisites:** URJ-003; owner creates/grants the Supabase project (REQ-031).
+- **Files/modules:** `docs/TECHNICAL_ARCHITECTURE.md` §8/§11 note, `.env.example`, README setup, `server/src/config/supabase.js`.
+- **Implementation requirements:** Disable public sign-ups; disable the Data API; RLS enabled on every table with no permissive policies; use `sb_publishable_`/`sb_secret_` keys; secret key and `DATABASE_URL` only in server env; custom SMTP configured for the environment (a dev inbox is fine); exact redirect URL allow-list; separate dev/staging/prod projects; document least-privilege DB roles (app vs migration). Confirm in the dashboard/docs the items marked "to verify" in Security §21.
+- **Acceptance criteria:** A new developer can connect locally from the README; an attempted call with the publishable key cannot read or write any table; a sign-up request directly against Supabase Auth is refused; keys are not present in the repo or client bundle.
+- **Required tests:** Recorded manual checks for the three criteria above (real outputs); a script/test that fails if `SUPABASE_SECRET_KEY` appears in the client build.
+- **Definition of Done:** Global + Security §21.1 checklist ticked with evidence.
 ### URJ-021 — Database access layer and base migrations
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 2–3 days
-- **Description:** Connection pooling, migration tooling, readiness check, base tables: `users`, `refresh_tokens`, `password_resets`, `audit_logs`, `files`.
+- **Description:** Connection pooling to Supabase Postgres, migration tooling, readiness check, base tables: `profiles`, `sessions`, `audit_logs`, `files`.
 - **Business purpose:** Persistence foundation for auth and later modules.
 - **Prerequisites:** URJ-003, URJ-020.
 - **Files/modules:** `server/src/config/db.js`, `server/src/db/migrations/*`, base repositories, `/ready` update.
-- **Implementation requirements:** Schema per Architecture §10; constraints and indexes; audit table insert-only privileges documented; test DB lifecycle helpers; transaction helper.
-- **Acceptance criteria:** Migrations apply forward cleanly and are repeatable on an empty DB; `/ready` reports DB status; rollback instructions exist.
-- **Required tests:** Integration tests running migrations on an ephemeral DB; constraint tests (unique email, role check).
+- **Implementation requirements:** Schema per Architecture §10 (no password or refresh-token tables: Supabase owns credentials); constraints and indexes; RLS enabled with no permissive policies on every table; audit table insert-only for the app role; scheduled cleanup of expired sessions; test DB lifecycle and transaction helpers; migrations applied by a privileged role.
+- **Acceptance criteria:** Migrations apply forward cleanly on an empty database and are repeatable; `/ready` reports DB status; every table has RLS on; rollback notes exist.
+- **Required tests:** Integration tests running migrations on an ephemeral/test database; constraint tests (unique email, role check); test that the app role cannot update/delete audit rows.
 - **Definition of Done:** Global.
-
 ### URJ-022 — Security middleware baseline
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 1–2 days
 - **Description:** Helmet headers, CORS allow-list, rate-limiting framework, body-size limits, request validation middleware.
 - **Business purpose:** Secure-by-default API.
 - **Prerequisites:** URJ-003.
 - **Files/modules:** `server/src/middleware/(security, cors, rateLimit, validate).js`, config.
-- **Implementation requirements:** Per Security §8–10; trust-proxy setting configurable; validation middleware returns standard error envelope; production CORS rejects unknown origins.
+- **Implementation requirements:** Per Security §8–10 and the CSRF rules in §12 (Origin/Referer check that fails closed, plus a custom header); trust-proxy setting configurable; validation middleware returns standard error envelope; production CORS rejects unknown origins.
 - **Acceptance criteria:** Response headers present; disallowed origin blocked; oversized body returns 413; repeated requests hit 429.
 - **Required tests:** Integration tests for headers, CORS allow/deny, size and rate limits, validation errors.
 - **Definition of Done:** Global.
 
-### URJ-023 — Authentication API
+### URJ-023 — Authentication API (Supabase verification + Express sessions)
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 3–4 days
-- **Description:** Login, refresh (rotation + reuse detection), logout, `GET /auth/me`, password hashing, lockout.
-- **Business purpose:** Secure staff access.
-- **Prerequisites:** URJ-021, URJ-022; auth mechanism approved (Architecture §11).
-- **Files/modules:** `server/src/modules/auth/*`, `modules/users/users.repository.js`, token utilities.
-- **Implementation requirements:** Argon2id (or approved alternative); generic failure messages; refresh token hashed in DB, cookie flags per Security §3; token reuse revokes family; failed-attempt lockout; auth events audited (URJ-025 hook; stub allowed until it lands).
-- **Acceptance criteria:** Valid login returns access token and sets refresh cookie; wrong password and unknown email give identical responses; locked account rejected; rotated token reuse revokes the family; logout invalidates refresh.
-- **Required tests:** Integration + unit tests for all flows above including timing-safe paths, expiry, rotation, reuse, lockout, disabled user.
-- **Definition of Done:** Global + security checklist (Security §20.1) passed.
-
+- **Description:** Login, logout, `GET /auth/me`, per-device sessions with rotation, reuse detection, idle and absolute expiry, throttling.
+- **Business purpose:** Secure staff access with immediate revocation and no token in the browser.
+- **Prerequisites:** URJ-021, URJ-022, URJ-020.
+- **Files/modules:** `server/src/modules/auth/*`, `services/auth/session.js`, `services/auth/supabaseAuth.js`.
+- **Implementation requirements:** Follow Architecture §11 and Security §3. Verify credentials with Supabase Auth server-side; never return Supabase tokens to the browser; require an active `profiles` row; cookie `__Host-sid` (`HttpOnly; Secure; SameSite=Strict; Path=/`, no `Domain`), only SHA-256 stored; rotation via atomic `UPDATE … RETURNING` with a ~10 s grace; absolute lifetime never extended and idle timeout from config; generic login errors with equal work for unknown emails; progressive throttle per account and IP (sized for a shared office IP); audit login success/failure and session reuse; redact query strings in logs.
+- **Acceptance criteria:** Valid login sets the cookie and returns the profile only; wrong password and unknown email are indistinguishable; user without an active profile or a disabled user cannot get or keep a session; reuse of a rotated cookie outside the grace window revokes that session; session dies at idle and absolute limits; logout revokes.
+- **Required tests:** Integration and unit tests for every criterion, plus a parallel-rotation test, expiry boundaries, and "Supabase user without profile".
+- **Definition of Done:** Global + Security §20.1 and §21.3 checks passed.
 ### URJ-024 — RBAC middleware and permission map
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 1.5–2.5 days · **⚠ uncertain** (matrix pending REQ-015)
 - **Description:** Single permission map, `authorize(permission)` middleware, scope helpers (own/team/all), startup check that non-public routes declare permissions.
@@ -315,37 +323,34 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-026 — Super Admin bootstrap script
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 0.5–1 day
-- **Description:** One-time CLI script that creates the first Super Admin from prompted/env input.
+- **Description:** One-time CLI script that creates the first Super Admin (Supabase user via admin API plus the `profiles` row).
 - **Business purpose:** Safe initial access without default credentials.
 - **Prerequisites:** URJ-023.
 - **Files/modules:** `server/scripts/create-super-admin.js`, README section.
-- **Implementation requirements:** Refuses to run if a Super Admin exists (unless explicit flag); enforces password policy; forces password change on first login; no credentials printed or logged.
-- **Acceptance criteria:** Script creates exactly one active Super Admin; second run is rejected; audit entry created.
-- **Required tests:** Integration test of script logic.
+- **Implementation requirements:** Refuses to run if a Super Admin exists (unless an explicit flag); takes credentials from prompt/env; enforces the password policy; compensates if the second step fails; no credentials printed or logged; used for production (dev uses dummy users).
+- **Acceptance criteria:** Exactly one active Super Admin is created and can sign in; a second run is rejected; an audit entry exists.
+- **Required tests:** Integration test of the script logic, including partial-failure compensation.
 - **Definition of Done:** Global.
-
-### URJ-027 — User management API
-- **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 2–3 days
-- **Description:** Create, list, update, disable users; role assignment rules; admin-initiated password reset.
-- **Business purpose:** Staff onboarding and offboarding.
-- **Prerequisites:** URJ-024, URJ-025.
-- **Files/modules:** `server/src/modules/users/*`.
-- **Implementation requirements:** Privilege-escalation rules from Security §6; cannot disable the last Super Admin; password never returned; disabling revokes sessions; all changes audited.
-- **Acceptance criteria:** Matrix rules enforced via API; Administrator cannot create/modify Super Admin; created user gets one-time password flow.
-- **Required tests:** Integration tests per role for each endpoint including escalation attempts.
+### URJ-027 — User management API (invites, roles, disable)
+- **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 2.5–3.5 days
+- **Description:** Invite, list, update, disable users; role assignment rules; admin-initiated recovery.
+- **Business purpose:** Staff onboarding and offboarding without public sign-up.
+- **Prerequisites:** URJ-024, URJ-025, URJ-023.
+- **Files/modules:** `server/src/modules/users/*`, `/auth/accept-invite`.
+- **Implementation requirements:** Create the Supabase user through the admin API and the `profiles` row as one service with compensation/reconcile; one-time invite link with short expiry; link users by UUID, never by email; privilege-escalation rules (Security §6); cannot disable the last Super Admin; disabling sets `is_active=false`, bans the Supabase user and revokes all sessions; all changes audited; role never read from `user_metadata`.
+- **Acceptance criteria:** Matrix rules enforced via the API; Administrator cannot create or modify a Super Admin; invite works once and expires; disabled user loses access immediately.
+- **Required tests:** Integration tests per role for each endpoint including escalation attempts, invite reuse/expiry, and failure between the two creation steps.
 - **Definition of Done:** Global + security checklist.
-
 ### URJ-028 — Frontend authentication (login, session, route guards)
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 2–3 days
-- **Description:** Login page, `AuthProvider` (in-memory access token, silent refresh), `RequireAuth`/`RequirePermission`, change-password, logout, session-expired handling.
+- **Description:** Login page, `AuthProvider` (state from `GET /auth/me`), `RequireAuth`/`RequirePermission`, accept-invite, change-password, logout, session-expired handling.
 - **Business purpose:** Usable and safe staff sign-in.
 - **Prerequisites:** URJ-013, URJ-023.
-- **Files/modules:** `features/auth/*`, `routes.jsx`, `services/apiClient.js` (token hook).
-- **Implementation requirements:** No tokens in web storage; single-flight refresh; redirect back after login; generic error messages; guards documented as UX-only.
-- **Acceptance criteria:** Login/logout works; refresh happens transparently; expired session returns user to login without data loss warnings; protected routes inaccessible when signed out.
-- **Required tests:** Component tests for guards and error states; mocked-API flow tests.
+- **Files/modules:** `features/auth/*`, `routes.jsx`, `services/apiClient.js`.
+- **Implementation requirements:** No Supabase library and no token in the browser; calls go to the same-origin `/api`; send the CSRF header; on 401 redirect to login and keep the intended route; generic error messages; guards documented as UX-only.
+- **Acceptance criteria:** Login/logout works; a revoked or expired session returns the user to login; protected routes are inaccessible when signed out; nothing sensitive in web storage (checked in dev tools).
+- **Required tests:** Component tests for guards and error states; mocked-API flow tests; a test that fails if the client imports a Supabase package.
 - **Definition of Done:** Global.
-
 ### URJ-029 — Staff dashboard shell and user management UI
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 3–4 days
 - **Description:** `StaffLayout` (sidebar, top bar, role-aware nav), placeholder dashboard, user list/create/edit/disable screens.
@@ -358,16 +363,15 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-030 — Password reset and account recovery
-- **Priority:** P1 · **Milestone/Phase:** M4 / 3 · **Effort:** 2–3 days · **⚠ uncertain** (needs email provider, REQ-017)
-- **Description:** Forgot/reset flow with single-use expiring tokens and email delivery via the mail adapter.
+- **Priority:** P1 · **Milestone/Phase:** M4 / 3 · **Effort:** 1.5–2.5 days · **⚠ uncertain** (custom SMTP, REQ-017)
+- **Description:** Forgot/reset flow using Supabase's reset email; the new password is set through Express so sessions are revoked.
 - **Business purpose:** Self-service recovery without exposing passwords.
-- **Prerequisites:** URJ-023, URJ-028, email provider decision.
-- **Files/modules:** `modules/auth/reset.*`, `services/mail.js`, `features/auth/ForgotPassword.jsx`, `ResetPassword.jsx`.
-- **Implementation requirements:** Identical response regardless of account existence; tokens hashed; sessions revoked on reset; per-IP/account rate limits; mail adapter with dev console transport.
-- **Acceptance criteria:** Reset works once, token expires and cannot be reused; no user enumeration.
-- **Required tests:** Integration tests for expiry, reuse, enumeration parity, rate limiting.
+- **Prerequisites:** URJ-023, URJ-028; SMTP configured (a dev inbox is enough while dummy).
+- **Files/modules:** `modules/auth/reset.*`, `features/auth/ForgotPassword.jsx`, `ResetPassword.jsx`.
+- **Implementation requirements:** Identical response whether or not the account exists, sent in the background; per-IP and per-email cooldown; exact redirect URL to our page; completing a reset revokes all sessions and writes an audit entry; links are single-use.
+- **Acceptance criteria:** Reset works once; expired/used link fails; old sessions die; no user enumeration.
+- **Required tests:** Integration tests for expiry, reuse, enumeration parity, cooldown, session revocation.
 - **Definition of Done:** Global + security checklist.
-
 ---
 
 ## Milestone 5 — Product catalogue and enquiries (Phase 4)
@@ -376,9 +380,9 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Priority:** P0 · **Milestone/Phase:** M5 / 4 · **Effort:** 2–3 days · **⚠ uncertain** (REQ-007, REQ-014)
 - **Description:** Migrations and staff CRUD API for `product_categories`, `products`, `product_images` (metadata).
 - **Business purpose:** Manage the catalogue without code changes.
-- **Prerequisites:** URJ-024, URJ-025, URJ-021; REQ-007 answered (categories come from client data, not seeds).
+- **Prerequisites:** URJ-024, URJ-025, URJ-021.
 - **Files/modules:** `db/migrations/*`, `server/src/modules/products/*`.
-- **Implementation requirements:** Schema per Architecture §10; unique slugs; soft delete; `list_price` and `price_visible` handled per REQ-014 (default hidden); price changes audited; JSONB `specifications` validated by schema; **no seeded categories or products**.
+- **Implementation requirements:** Schema per Architecture §10; unique slugs; soft delete; `list_price` and `price_visible` handled per REQ-014 (default hidden); price changes audited; JSONB `specifications` validated by schema; dummy categories and products come only from the dummy seed pack (URJ-072) and carry `is_dummy = true`.
 - **Acceptance criteria:** Authorised roles can create/edit/deactivate; others receive 403; slugs unique; audit entries written for price changes.
 - **Required tests:** Integration tests for CRUD, permissions, slug uniqueness, validation, price audit.
 - **Definition of Done:** Global.
@@ -398,7 +402,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Priority:** P0 · **Milestone/Phase:** M5 / 4 · **Effort:** 3–4 days
 - **Description:** Category grid, product list, product detail with specs and "Request a quote" action; wire Products dropdown to real categories.
 - **Business purpose:** Let visitors discover offerings and start an enquiry.
-- **Prerequisites:** URJ-032, URJ-011, URJ-013.
+- **Prerequisites:** URJ-032, URJ-011, URJ-013, URJ-072.
 - **Files/modules:** `pages/Products*.jsx`, `features/products/*`.
 - **Implementation requirements:** Spec §9; loading/empty/error states; image lazy-loading with dimensions; breadcrumbs; JSON-LD only with verified fields; no invented data when catalogue is empty.
 - **Acceptance criteria:** Works with 0, 1 and many products/categories; unknown slug shows 404; mobile layout verified; quote button carries product reference.
@@ -431,7 +435,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Priority:** P0 · **Milestone/Phase:** M5 / 4 · **Effort:** 1.5–2 days · **⚠ uncertain** (REQ-021 status values)
 - **Description:** Migrations and repositories for `customers`, `leads`, `lead_activities`; configurable lead-status list.
 - **Business purpose:** Lead capture needs somewhere to land; CRM builds on it.
-- **Prerequisites:** URJ-021, REQ-003 answered (build vs integrate), REQ-021 at least provisionally.
+- **Prerequisites:** URJ-021; REQ-003 (assumed "build new") and REQ-021 are provisional: dummy pipeline stages and sources are used until answered.
 - **Files/modules:** migrations, `modules/leads/*.repository.js`, status configuration.
 - **Implementation requirements:** Schema per Architecture §10; statuses in configuration/table not hardcoded in UI; indexes; `submission_id` unique for dedupe; no seeded business data except structural config approved by client.
 - **Acceptance criteria:** Migrations apply cleanly; repositories support create/read/update with scoping parameters.
@@ -470,6 +474,17 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Acceptance criteria:** Email dispatched via adapter (dev transport logs); enquiry still succeeds if mail fails.
 - **Required tests:** Unit tests with mocked transport including failure path.
 - **Definition of Done:** Global.
+
+### URJ-072 — Dummy database seed framework and catalogue seeds
+- **Priority:** P0 · **Milestone/Phase:** M5 / 4 · **Effort:** 1.5–2.5 days
+- **Description:** A `seed:dummy` command with one seeder file per module, the `is_dummy` convention, and the first seeders: 10 working product categories (following the reference range), dummy products with generated placeholder images, fake prices.
+- **Business purpose:** Gives every later phase realistic data to build and test with.
+- **Prerequisites:** URJ-021, URJ-031.
+- **Files/modules:** `server/src/db/seeds/dummy/*`, `server/scripts/seed-dummy.js`, `docs/DUMMY_DATA_REGISTER.md`.
+- **Implementation requirements:** Refuses to run when `ALLOW_DUMMY_DATA` is not `true` or `NODE_ENV=production`; idempotent; every row `is_dummy = true`; names/prices obviously fake; later module tickets (036, 048, 062) add their own seeder file (sample leads dev-only, one dummy tax rule, dummy jobs); includes a `purge:dummy` command that removes only flagged rows.
+- **Acceptance criteria:** Running the seed twice leaves the same data; production refuses; `purge:dummy` removes seeded rows without touching real rows.
+- **Required tests:** Integration tests for idempotency, production refusal and purge isolation.
+- **Definition of Done:** Global + register updated.
 
 ---
 
@@ -512,7 +527,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Priority:** P0 · **Milestone/Phase:** M6 / 5 · **Effort:** 1.5–2.5 days · **⚠ uncertain** (REQ-021)
 - **Description:** Enforce allowed status transitions from configuration; require reason when marking lost; assignment UI for permitted roles.
 - **Business purpose:** Consistent pipeline.
-- **Prerequisites:** URJ-040, REQ-021 confirmed.
+- **Prerequisites:** URJ-040; dummy stage list until REQ-021 is confirmed.
 - **Files/modules:** `modules/leads/workflow.js`, UI controls.
 - **Implementation requirements:** Transition table stored in config/DB; invalid transitions rejected with 422; every change logged to timeline and audit.
 - **Acceptance criteria:** Only defined transitions succeed; lost requires reason (if so configured).
@@ -571,9 +586,9 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Priority:** P0 · **Milestone/Phase:** M7 / 6 · **Effort:** 1.5–2.5 days · **⚠ uncertain** (REQ-011, REQ-012)
 - **Description:** Migrations for `quotations`, `quotation_items`, `tax_rules` (empty), and transactional numbering.
 - **Business purpose:** Reliable quotation records.
-- **Prerequisites:** URJ-036, URJ-031; REQ-011, REQ-012 answered.
+- **Prerequisites:** URJ-036, URJ-031; dummy numbering format and dummy tax rule until REQ-011/012 are answered.
 - **Files/modules:** migrations, `modules/quotations/*.repository.js`.
-- **Implementation requirements:** Exact decimal types; numbering format from approved rule; no gaps/duplicates under concurrency; no seeded tax rates.
+- **Implementation requirements:** Exact decimal types; numbering format from configuration (dummy format such as `DUMMY-0001` until REQ-012); no gaps/duplicates under concurrency; one clearly fake tax rule flagged `is_dummy` so totals can be exercised; no tax value hardcoded.
 - **Acceptance criteria:** Concurrent creation yields unique sequential numbers; constraints enforced.
 - **Required tests:** Concurrency integration test; constraint tests.
 - **Definition of Done:** Global.
@@ -593,10 +608,10 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Priority:** P0 · **Milestone/Phase:** M7 / 6 · **Effort:** 2–3 days · **⚠ uncertain** (REQ-011)
 - **Description:** Pricing service computing line totals, discounts, taxes, grand total with documented rounding; admin-managed `tax_rules`.
 - **Business purpose:** Correct, auditable money calculations without hardcoded tax.
-- **Prerequisites:** URJ-048; REQ-011 answered (tax model, inclusive/exclusive, rounding, currency).
+- **Prerequisites:** URJ-048; dummy tax model until REQ-011 (tax, inclusive/exclusive, rounding, currency) is answered.
 - **Files/modules:** `server/src/services/pricing.js`, `modules/taxRules/*`.
 - **Implementation requirements:** Decimal-safe arithmetic (integers of minor units or a decimal library — choice documented); rules from DB/config only; pure functions; version stamp `calculation_version`.
-- **Acceptance criteria:** Table of client-approved worked examples reproduces exactly; no tax values in code.
+- **Acceptance criteria:** Table of worked examples reproduces exactly (dummy examples now, client-approved examples before launch); no tax values in code.
 - **Required tests:** Extensive unit tests using client-approved examples, rounding edge cases, zero/negative/large values.
 - **Definition of Done:** Global + client sign-off of examples recorded.
 
@@ -626,9 +641,9 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Priority:** P0 · **Milestone/Phase:** M7 / 6 · **Effort:** 3–4 days · **⚠ uncertain** (layout REQ-028)
 - **Description:** Server-generated PDF from stored data with branding, items, totals, terms; download endpoint and in-app preview.
 - **Business purpose:** Professional deliverable to customers.
-- **Prerequisites:** URJ-049; approved PDF approach (Architecture §13); layout from client.
+- **Prerequisites:** URJ-049; approved PDF approach (Architecture §13); sample layout until REQ-028 is answered.
 - **Files/modules:** `services/pdf/quotation.js`, route `GET /quotations/:id/pdf`, preview component.
-- **Implementation requirements:** Escape all text; fonts embedded with licences; deterministic output; permission-checked; download audited; large item lists paginate across pages.
+- **Implementation requirements:** Escape all text; fonts embedded with licences; deterministic output; permission-checked; download audited; large item lists paginate across pages; quotations built on dummy data show a "DEMO" watermark.
 - **Acceptance criteria:** PDF totals match stored totals; long descriptions don't overflow; unauthorised users cannot fetch; non-Latin text renders if client requires (REQ-018).
 - **Required tests:** Unit tests of layout helpers; integration test that PDF response is valid and permission-gated; manual visual review recorded.
 - **Definition of Done:** Global.
@@ -637,10 +652,10 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Priority:** P1 · **Milestone/Phase:** M7 / 6 · **Effort:** 3–4 days · **⚠ uncertain** (REQ-004)
 - **Description:** Implement the client-approved approval flow, thresholds and approver rules.
 - **Business purpose:** Control discounts and issued prices.
-- **Prerequisites:** URJ-049; REQ-004 confirmed with written rules.
+- **Prerequisites:** URJ-049; dummy approval rule (one approver role, one dummy threshold) until REQ-004 is confirmed in writing.
 - **Files/modules:** `modules/quotations/workflow.js`, UI actions.
 - **Implementation requirements:** Transition table enforced server-side; creator cannot approve own quote above threshold; changes after approval create a revision; full audit.
-- **Acceptance criteria:** Behaviour exactly matches the approved written rules; unauthorised approvals impossible via API.
+- **Acceptance criteria:** Behaviour matches the configured rules (dummy now, client rules before launch); unauthorised approvals impossible via API.
 - **Required tests:** Table-driven transition tests; negative permission tests.
 - **Definition of Done:** Global + client sign-off recorded.
 
@@ -659,17 +674,16 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ## Milestone 8 — Calculator (Phase 6)
 
-### URJ-056 — Calculator specification and formula sign-off
-- **Priority:** P0 (blocker for the module) · **Milestone/Phase:** M8 / 6 · **Effort:** 1–3 days of effort over client availability · **⚠ uncertain**
-- **Description:** Work with the client to define purpose, audience, inputs, units, formulas with authoritative sources, outputs, rounding, disclaimers and acceptance examples; update PRD and Frontend Spec.
-- **Business purpose:** No code without an approved specification; avoids invented engineering formulas.
-- **Prerequisites:** REQ-002, REQ-025, REQ-026 answered.
-- **Files/modules:** `docs/PRD.md` §5.5/§12, `docs/FRONTEND_SPECIFICATION.md` §12.
-- **Implementation requirements:** Written sign-off by client; worked examples with expected results; list of constants and their sources; decision on storage of results.
-- **Acceptance criteria:** Signed specification with test cases exists; unresolved items listed.
+### URJ-056 — Calculator specification (demo now, signed-off before launch)
+- **Priority:** P0 (the signed-off version gates launch) · **Milestone/Phase:** M8 / 6 · **Effort:** 1–2 days for the demo spec; client sign-off effort is separate · **⚠ uncertain**
+- **Description:** Write a clearly labelled DEMO specification so the calculator can be built, then replace it with the client-signed specification (purpose, audience, inputs, units, formulas with sources, outputs, rounding, disclaimers, acceptance examples).
+- **Business purpose:** Build the module now without inventing real engineering formulas; the real rules are a data/config swap.
+- **Prerequisites:** None for the demo; REQ-002, REQ-025, REQ-026 for the real version.
+- **Files/modules:** `docs/PRD.md` §5.5/§12, `docs/FRONTEND_SPECIFICATION.md` §12, `server/src/config/calculator.dummy.js`.
+- **Implementation requirements:** Demo spec: input `monthlyBill` (number, currency); output `estimatedSize = monthlyBill ÷ DUMMY_DIVISOR` where the constant lives in the dummy config (obviously fake value) and every result is labelled "Demo estimate". Formulas and constants must be configuration, not code, so the real specification replaces them without code changes. Record the real sign-off requirements (sources, examples) in the PRD.
+- **Acceptance criteria:** Demo spec and its worked examples exist; the register lists the calculator as dummy; the real-spec checklist is documented.
 - **Required tests:** Review.
-- **Definition of Done:** Global (docs-only) + sign-off.
-
+- **Definition of Done:** Global (docs plus config) + launch requirement recorded.
 ### URJ-057 — Calculator engine
 - **Priority:** P1 · **Milestone/Phase:** M8 / 6 · **Effort:** 2–4 days · **⚠ uncertain**
 - **Description:** Pure calculation module (server and/or shared) implementing exactly the signed-off formulas; constants in configuration.
@@ -677,7 +691,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Prerequisites:** URJ-056.
 - **Files/modules:** `server/src/services/calculator/*` (and client mirror only if spec requires offline use).
 - **Implementation requirements:** No formulas beyond the specification; constants configurable; input validation with ranges; versioned.
-- **Acceptance criteria:** All signed-off examples reproduce expected outputs.
+- **Acceptance criteria:** All specification examples (demo now, signed-off later) reproduce expected outputs.
 - **Required tests:** Unit tests from sign-off examples plus boundary cases.
 - **Definition of Done:** Global.
 
@@ -687,7 +701,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Business purpose:** Deliver the Calculator module.
 - **Prerequisites:** URJ-057, URJ-010.
 - **Files/modules:** `features/calculator/*`, page(s).
-- **Implementation requirements:** Accessible live results; units shown; validation; print-friendly result.
+- **Implementation requirements:** Accessible live results; units shown; validation; print-friendly result; visible "Demo estimate" label while the dummy config is active.
 - **Acceptance criteria:** Matches spec; accessible; results identical to engine tests.
 - **Required tests:** Component tests; a11y check.
 - **Definition of Done:** Global.
@@ -711,7 +725,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Priority:** P1 · **Milestone/Phase:** M9 / 7 · **Effort:** 0.5–1 day
 - **Description:** `WhatsAppButton` (floating and inline) opening `wa.me` with a prefilled message; hidden if no number configured.
 - **Business purpose:** Low-friction contact channel.
-- **Prerequisites:** URJ-011; REQ-023 (number) answered.
+- **Prerequisites:** URJ-011; dummy number (e.g. `910000000000`, deliberately invalid) until REQ-023 is answered.
 - **Files/modules:** `components/WhatsAppButton.jsx`, public config, contact page.
 - **Implementation requirements:** Number from `VITE_WHATSAPP_NUMBER` (digits only); URL-encode message; accessible label; does not overlap page content or cookie/consent UI; `rel="noopener noreferrer"`.
 - **Acceptance criteria:** Link opens WhatsApp chat with prefilled text on mobile and desktop; absent when unconfigured.
@@ -737,7 +751,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Priority:** P1 · **Milestone/Phase:** M10 / 7 · **Effort:** 2 days · **⚠ uncertain** (REQ-022)
 - **Description:** Migrations and APIs for `jobs`, `applications`; public read of open jobs.
 - **Business purpose:** Foundation for recruitment.
-- **Prerequisites:** URJ-021, URJ-035.
+- **Prerequisites:** URJ-021, URJ-035, URJ-072 (seed framework; this ticket adds the jobs dummy seeder).
 - **Files/modules:** migrations, `modules/jobs/*`, `modules/applications/*`.
 - **Implementation requirements:** Schema per Architecture §10; public API returns only open jobs; application fields per REQ-022; retention fields per REQ-019.
 - **Acceptance criteria:** Closed/draft jobs not public; constraints enforced.
@@ -787,7 +801,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Business purpose:** Launch-gate assurance.
 - **Prerequisites:** Functional features complete.
 - **Files/modules:** various; `docs/` security report.
-- **Implementation requirements:** Cover headers, CSP, CORS, auth flows, IDOR, uploads, injection, dependencies, secrets, logs; record real tool outputs.
+- **Implementation requirements:** Cover headers, CSP, CORS, auth flows, IDOR, uploads, injection, dependencies, secrets, logs and the Supabase checklist (Security §21); record real tool outputs.
 - **Acceptance criteria:** Security acceptance criteria 1–9 met or exceptions signed by the owner.
 - **Required tests:** All Security §20.1 tests green; manual checklist recorded.
 - **Definition of Done:** Global.
@@ -809,7 +823,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Business purpose:** Reliable releases.
 - **Prerequisites:** URJ-005, URJ-066 findings addressed, hosting decisions.
 - **Files/modules:** CI/CD workflows, deployment config, runbook.
-- **Implementation requirements:** Secrets in the host's secret store; manual approval for production; rollback tested; HSTS and cookie flags verified in production.
+- **Implementation requirements:** Secrets in the host's secret store; SPA and `/api` on one domain; manual approval for production; rollback tested; HSTS and cookie flags verified in production.
 - **Acceptance criteria:** Staging deploy from `main` works; production deploy after approval; rollback demonstrated.
 - **Required tests:** Smoke tests post-deploy (health, public pages, login).
 - **Definition of Done:** Global.
@@ -836,6 +850,17 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Required tests:** Walkthrough review.
 - **Definition of Done:** Global.
 
+### URJ-073 — Dummy-data replacement and launch gate
+- **Priority:** P0 · **Milestone/Phase:** M11 / 8 · **Effort:** 2–4 days (plus client data entry time) · **⚠ uncertain**
+- **Description:** Replace every item in `DUMMY_DATA_REGISTER.md` with real data and add an automated check that blocks a production release while any dummy remains.
+- **Business purpose:** Guarantees that dummy content, prices, formulas and users never go live.
+- **Prerequisites:** All feature tickets in the agreed MVP; real data from the client (REQ-032).
+- **Files/modules:** `server/scripts/check-no-dummy.js`, CI/deploy step, `docs/DUMMY_DATA_REGISTER.md`, content files.
+- **Implementation requirements:** The check fails if: any table has `is_dummy = true` rows; any `dummy: true` content/config is imported in the production bundle or loaded by the server; `ALLOW_DUMMY_DATA` is not `false`; dummy staff users exist; calculator/quotation/tax/pipeline configs are still dummy. Production Super Admin created with URJ-026. Register statuses updated to `Real`.
+- **Acceptance criteria:** The check passes in a staging environment populated with real data and fails when one dummy row or file is reintroduced; every register line is `Real` or `Removed`.
+- **Required tests:** Tests for each failure condition of the check; a recorded pass run.
+- **Definition of Done:** Global + owner sign-off on the register.
+
 ---
 
 ## Summary table
@@ -844,15 +869,15 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 |---|---|---|---|---|
 | M1 Project setup and tooling | URJ-001–005 | 4 | 1 | 0 |
 | M2 Requirements validation and UI foundation | URJ-006–013 | 7 | 1 | 0 |
-| M3 Public website | URJ-014–019 | 3 | 3 | 0 |
+| M3 Public website | URJ-014–019, URJ-071 | 4 | 3 | 0 |
 | M4 Database and authentication | URJ-020–030 | 10 | 1 | 0 |
-| M5 Product catalogue and enquiries | URJ-031–039 | 6 | 2 | 1 |
+| M5 Product catalogue and enquiries | URJ-031–039, URJ-072 | 7 | 2 | 1 |
 | M6 CRM | URJ-040–047 | 4 | 3 | 1 |
 | M7 Quotation management | URJ-048–055 | 6 | 1 | 1 |
 | M8 Calculator | URJ-056–059 | 1 | 2 | 1 |
 | M9 WhatsApp integration | URJ-060–061 | 0 | 1 | 1 |
 | M10 Careers management | URJ-062–064 | 0 | 3 | 0 |
-| M11 Testing, security and deployment | URJ-065–070 | 3 | 3 | 0 |
-| **Total** | URJ-001–070 | **44** | **21** | **5** |
+| M11 Testing, security and deployment | URJ-065–070, URJ-073 | 4 | 3 | 0 |
+| **Total** | URJ-001–073 | **47** | **21** | **5** |
 
 *Counts computed from the ticket headers on the date of writing; re-count when tickets change.*

@@ -3,7 +3,7 @@
 **Project:** URJAVYA POWER PRIVATE LIMITED
 **Document:** 03 of 07 · `docs/Rules.md`
 **Applies to:** every human developer and every AI coding assistant working in this repository.
-**Status:** Draft v0.1. Rules marked **(Proposed)** may be tuned by the team lead; rules marked **(Mandatory)** come from the client brief and change only with written approval.
+**Status:** Draft v0.2 (11 Dec 2026): Supabase stack and dummy-data policy (§17) added. Rules marked **(Proposed)** may be tuned by the team lead; rules marked **(Mandatory)** come from the client brief and change only with written approval.
 
 Where this document and a feature ticket disagree, stop and ask. Where this document and `SECURITY_AND_ACCESS.md` disagree on a security matter, the stricter rule applies.
 
@@ -21,7 +21,7 @@ Where this document and a feature ticket disagree, stop and ask. Where this docu
 |---|---|---|
 | Frontend | React, JavaScript (ES modules), Vite, HTML, CSS, Tailwind CSS where appropriate | Next.js, Remix, Vue, Angular, Svelte, TypeScript (until approved) |
 | Backend | Node.js (LTS), Express.js, JavaScript, REST APIs | Other runtimes (Deno, Bun, Python, PHP, Java…), GraphQL, other web frameworks (Nest, Fastify…) unless approved |
-| Database | **Pending** (PostgreSQL recommended). Do not write DB code until URJ-020 records the decision. | Mixing two primary databases |
+| Database and auth | **Supabase** (hosted Postgres) and **Supabase Auth**, used from the Express server only. `@supabase/supabase-js` is allowed **on the server**; it is not used for auth in the browser and the client never calls Supabase directly. | Mixing two primary databases; Supabase Data API or REST from the client |
 
 The frontend and backend live in separate packages (`client/`, `server/`) with separate `package.json` files. The client must never import server code, and vice versa. Shared constants (e.g. permission names) are duplicated deliberately or published via an API, not shared through cross-imports, unless an approved ticket creates a shared package.
 
@@ -48,7 +48,7 @@ The frontend and backend live in separate packages (`client/`, `server/`) with s
 - Functions do one thing; prefer small modules. Avoid files over ~300 lines without a reason.
 - Comments explain **why**, not what. No commented-out code committed. No `TODO` without a ticket ID.
 - No magic numbers or strings for business values; named constants or configuration.
-- Never hardcode prices, tax rates, formulas, company details, or role permissions in components or scattered code (see §13).
+- Never hardcode prices, tax rates, formulas, company details, or role permissions in components or scattered code (see §13). Dummy values live only in the dummy packs (§17).
 
 ## 4. React component and hooks guidelines
 
@@ -63,7 +63,7 @@ The frontend and backend live in separate packages (`client/`, `server/`) with s
 - Memoisation (`useMemo`, `useCallback`, `React.memo`) only where profiling shows a benefit.
 - Every async view handles four states: loading, empty, error, success (see `FRONTEND_SPECIFICATION.md` §16).
 - Route-level code splitting for the staff app; public pages must not import staff-only code.
-- **No browser storage of tokens** (`localStorage`/`sessionStorage`) for authentication secrets; access tokens live in memory only (see Security §3).
+- **No tokens in the browser.** The browser holds only the HttpOnly session cookie set by the server. Do not use `supabase-js` auth in the client and never store a token in `localStorage`/`sessionStorage` (see Security §3).
 
 ## 5. Backend layering responsibilities
 
@@ -103,6 +103,7 @@ The frontend and backend live in separate packages (`client/`, `server/`) with s
 ## 8. Environment variables and secret management
 
 - Secrets exist only in environment variables or a secrets manager. **Never** in source, tests, docs, screenshots, logs, commit history, or `VITE_*` variables.
+- Supabase `sb_secret_…` key and `DATABASE_URL` are server-only: never in the repo, `VITE_*`, logs, screenshots or tickets. Use the `sb_publishable_`/`sb_secret_` key types (legacy `anon`/`service_role` keys are being deprecated).
 - `.env` is git-ignored. `.env.example` lists every variable with a placeholder (`CHANGE_ME`, empty, or a clearly fake sample) and a short comment.
 - The server validates env at startup and exits on missing/invalid values. Different secrets per environment.
 - If a secret is committed or leaked: treat it as compromised, rotate immediately, and note the incident (not the value) in `Memory.md`.
@@ -146,7 +147,7 @@ The frontend and backend live in separate packages (`client/`, `server/`) with s
 ## 13. Prohibited shortcuts and anti-patterns
 
 - Hiding or showing UI as the only authorization.
-- Hardcoding prices, tax, formulas, roles' permissions, company data, or credentials; seeding invented products/people/awards; placeholder text that looks like real claims.
+- Hardcoding prices, tax, formulas, role permissions, company data, or credentials in code; scattering dummy values outside the dummy packs; dummy data that looks real (real-looking GST/CIN numbers, certificate IDs, real people or brands); unflagged dummy data.
 - Trusting client-sent totals, roles, user IDs, or prices.
 - String-built SQL; `eval`; unsafe HTML injection; disabling TLS verification; `cors({ origin: '*' })` with credentials.
 - Catch-and-ignore errors; `console.log` of sensitive data; leaving debug endpoints enabled.
@@ -185,8 +186,8 @@ The frontend and backend live in separate packages (`client/`, `server/`) with s
 2. **Inspect the repository** before editing: existing structure, conventions, similar code, tests.
 3. **Plan briefly** (files to touch, approach, risks). For anything touching architecture, security, data model or dependencies, present the plan and trade-offs and **wait for approval**.
 4. **Implement only the ticket.** Note unrelated problems in the report; do not fix them in the same change.
-5. **Placeholders:** where the client has not supplied data, use clearly labelled placeholders such as `TBD` or an empty state. Never fabricate names, numbers, certificates, prices, tax rates, formulas, addresses or testimonials.
-6. **Pending decisions:** if the work depends on a Pending item (e.g. REQ-002 calculator formulas, REQ-004 approval, database choice) and the ticket does not state the decision, stop and ask.
+5. **Placeholders and dummy data:** where the client has not supplied data, use the dummy packs under §17 (clearly fake, flagged, centralised). Never present dummy data as real, never use real people, brands, registration numbers or testimonials, and never copy reference-site content.
+6. **Pending decisions:** if the work depends on a Pending item (e.g. REQ-004 approval rules, REQ-011 tax model) and neither the ticket nor §17 provides a dummy approach, stop and ask. Database and auth are decided (Supabase).
 7. **Verify:** run lint, tests, and build relevant to the change. Report the exact commands and real results, including failures. If something could not be run (e.g. no database available), state that plainly. Do not claim tests passed that were not executed; do not claim to have viewed pages you could not access.
 8. **Report** at the end: what changed (files), how it meets each acceptance criterion, tests run and results, deviations from the ticket, new open questions, follow-ups.
 9. **Security self-check** on every change: Is every route authenticated/authorised? Is all input validated? Any secret or personal data in code/logs? Any new dependency and why?
@@ -205,3 +206,18 @@ A ticket is Done only when **all** apply:
 - Accessibility/responsive checks in the ticket are done for UI changes.
 - Documentation and `.env.example` are updated where affected; `Memory.md` updated.
 - Code reviewed and merged via PR following §12.
+- Any dummy data introduced follows §17 and is listed in `docs/DUMMY_DATA_REGISTER.md`.
+
+## 17. Dummy-data policy (approved 11 Dec 2026)
+
+The site is built complete with dummy data first; real data replaces it before launch. This **relaxes** the earlier "never invent content" rule only as follows:
+
+1. **Allowed as dummy:** public copy, leadership, awards/certificates, company details, product categories, products, images, prices, tax rule, quotation numbering/terms, pipeline stages, calculator constants, WhatsApp number, job postings, sample leads, test staff users.
+2. **Must look obviously fake:** `example.com` emails, phone `0000000000` style, names like "Sample Person 1", generated neutral SVG placeholder images, labels such as "Sample Certificate". Never a real person, brand, logo, registration number (GST/CIN), certificate ID, testimonial, or text/image copied from the reference site (copyright still applies, brief C-06).
+3. **Centralised:** dummy data exists only in `client/src/content/dummy/`, `server/src/db/seeds/dummy/` and dummy-marked config. Components and services contain no business copy or numbers.
+4. **Flagged:** DB rows `is_dummy = true`; config `"dummy": true`; optional "Demo data" UI label (`SHOW_DEMO_BADGE`); quotation PDFs from dummy data carry a "DEMO" watermark; calculator output is labelled "Demo estimate" while its config is dummy.
+5. **Swappable by data, not code:** replacing dummy with real data must need only admin-screen entries or replacing content files. If it needs a code change, the design is wrong.
+6. **Real behaviour is still tested:** dummy tax rules and formulas still go through the real pricing/calculator code paths with unit tests.
+7. **Registered:** every dummy item is listed in `docs/DUMMY_DATA_REGISTER.md` with where it lives and who supplies the real value.
+8. **Launch gate (URJ-073):** production runs with `ALLOW_DUMMY_DATA=false`; the deploy fails if any `is_dummy` row, dummy pack import or dummy staff user is present.
+9. Dummy data is **never** a substitute for unresolved *behaviour* decisions in production (e.g. approval rules, tax model); those must be confirmed with the client before launch.

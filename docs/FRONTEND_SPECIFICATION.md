@@ -2,9 +2,11 @@
 
 **Project:** URJAVYA POWER PRIVATE LIMITED
 **Document:** 05 of 07 · `docs/FRONTEND_SPECIFICATION.md`
-**Status:** Draft v0.1. Design tokens and layouts are **Proposed** and provisional until brand assets (REQ-008) and content (REQ-007, 009, 010) arrive.
+**Status:** Draft v0.2 (11 Dec 2026). Design tokens and layouts are **Proposed** and provisional until brand assets (REQ-008) and content (REQ-007, 009, 010) arrive.
 
 Stack (Confirmed): React + JavaScript + Vite + HTML/CSS, Tailwind CSS where appropriate. Component rules are in `Rules.md` §4, §9, §10. Terminology is defined in `PRD.md` §0.
+
+**Dummy content (D-07):** wherever this specification says content must be real, verified or supplied, the dummy content pack (Rules §17, ticket URJ-071) fills it during the build, clearly fake and swappable. Real content replaces it before launch (URJ-073). Nothing in the pack may look like a real person, brand, certificate or registration number.
 
 ---
 
@@ -164,7 +166,7 @@ Phone validation allows international formats; normalisation rules are defined o
 - **PDF preview:** a "Preview PDF" panel/modal embedding the server-generated PDF (with a download button as fallback for browsers that cannot embed). Layout awaits REQ-028.
 - Issued quotations render read-only with a "Create revision" action.
 
-**Calculator interface** — **Blocked (REQ-002/025)**. Until the specification is signed off, no fields, labels, units or results are defined. Interface principles that will apply once defined: inputs with units and valid ranges; instant results with the formula assumptions and disclaimers shown; results can be printed or turned into a lead/quotation (P2); accessible live-region updates for results; no invented formulas.
+**Calculator interface** — built from the DEMO specification (URJ-056) with a visible "Demo estimate" label; the real fields, labels, units and results arrive with the signed-off specification (REQ-002/025). Interface principles that will apply once defined: inputs with units and valid ranges; instant results with the formula assumptions and disclaimers shown; results can be printed or turned into a lead/quotation (P2); accessible live-region updates for results; no invented formulas.
 
 ## 13. Careers listing and application forms
 
@@ -205,14 +207,14 @@ Additional: offline notice; session-expired modal preserving unsaved work; globa
 
 ## 17. API integration points
 
-All calls go through `client/src/services/apiClient.js`, which handles base URL, JSON, error-envelope normalisation, in-memory access token attachment, single-flight token refresh on 401, request cancellation, and retry policy for idempotent GETs only.
+All calls go through `client/src/services/apiClient.js`, which handles base URL (same origin, `/api/v1`), JSON, error-envelope normalisation, sending the session cookie (`credentials: 'include'`) and the CSRF header, redirect to login on 401, request cancellation, and retry policy for idempotent GETs only. No token is ever kept in the browser.
 
 | Screen / feature | Endpoints (`/api/v1`, Proposed) |
 |---|---|
 | Nav categories, product pages | `GET /product-categories`, `GET /products`, `GET /products/:slug` |
 | Contact / product enquiry | `POST /enquiries` |
 | Careers | `GET /jobs`, `GET /jobs/:slug`, `POST /applications` (multipart) |
-| Auth | `POST /auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password`, `GET /auth/me` |
+| Auth | `POST /auth/login`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/accept-invite`, `GET /auth/me` |
 | Users | `GET/POST /users`, `PATCH /users/:id`, `POST /users/:id/reset-password` |
 | Leads | `GET/POST /leads`, `GET/PATCH /leads/:id`, `POST /leads/:id/assign`, `GET/POST /leads/:id/activities` |
 | Customers | `GET/POST /customers`, `GET/PATCH /customers/:id`, `POST /leads/:id/convert` |

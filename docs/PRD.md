@@ -2,8 +2,8 @@
 
 **Project:** URJAVYA POWER PRIVATE LIMITED — Corporate Website and Internal Business System
 **Document:** 01 of 07 · `docs/PRD.md`
-**Status:** Draft v0.1 — documentation foundation, pre-implementation
-**Last reviewed against reference site:** 27 Oct 2026 (see Appendix A for what was and was not inspected)
+**Status:** Draft v0.2 — updated 11 Dec 2026: Supabase stack confirmed, dummy-data build approach approved (see §19 Decision log)
+**Last reviewed against reference site:** 11 Dec 2026 (see Appendix A for what was and was not inspected)
 
 ---
 
@@ -18,6 +18,7 @@ Every requirement carries one status label. Statuses must never be silently upgr
 | **Pending** | Needs a client decision before it can be designed or built. Marked `TBD` where a value is missing. |
 | **Blocked** | Cannot proceed until a named dependency is resolved. |
 | **Rejected** | Explicitly decided against. (None yet.) |
+| **Dummy** | Placeholder content or data that lets the site be built end to end. Always clearly fake, flagged and centralised; must be replaced with real client data before launch (Rules §17, ticket URJ-073). |
 
 Terminology used across all seven documents:
 
@@ -77,14 +78,18 @@ All personas are **Proposed** and tied to the provisional roles in `SECURITY_AND
 | C-04 | Public modules: Home, About, Leadership, Awards & Certificates, Products, Contact, Careers, WhatsApp integration. |
 | C-05 | Internal modules: CRM, Quotation Management, Calculator, Admin and Staff Dashboard, Authentication with Role-Based Access Control. |
 | C-06 | Original implementation; no copying of the reference site's proprietary code, protected text, branding or assets. |
-| C-07 | Do not invent product categories, prices, tax rules, company details, employees, certificates, credentials or engineering formulas. |
+| C-07 | Do not present invented product categories, prices, tax rules, company details, employees, certificates, credentials or engineering formulas as real. Clearly marked dummy placeholders are allowed under C-12 (relaxed by the owner on 11 Dec 2026, D-07). |
 | C-08 | Work is phased and delivered ticket by ticket; `Memory.md` is created only when implementation begins. |
+| C-09 | Database: **Supabase** (hosted Postgres). Confirmed by the owner, 11 Dec 2026. |
+| C-10 | Authentication: **Supabase Auth**, with staff sessions issued and enforced by the Express server (D-03). Confirmed, 11 Dec 2026. |
+| C-11 | Business and product range follow the reference site's; product data is dummy for now. |
+| C-12 | Dummy-data policy: the whole site is built first with dummy data; real data replaces it before launch (§19, Rules §17). |
 
 ### 4.2 Assumptions (all Proposed — none confirmed)
 
 | ID | Assumption | Validate via |
 |---|---|---|
-| A-01 | PostgreSQL will be the database. | REQ-001 |
+| A-01 | ~~PostgreSQL will be the database.~~ Superseded by C-09 (Supabase Postgres). | REQ-001 resolved |
 | A-02 | Staff app is used on desktop primarily and must remain usable on tablet/mobile. | REQ-024 |
 | A-03 | Currency is INR and tax is Indian GST. | REQ-011 |
 | A-04 | Site language is English only for MVP. | REQ-018 |
@@ -113,11 +118,13 @@ Status for each is **Proposed** unless the module name itself is Confirmed in th
 
 | ID | Requirement | Status |
 |---|---|---|
-| FR-AUTH-01 | Staff sign in with email and password. | Proposed |
+| FR-AUTH-01 | Staff sign in with email and password through Supabase Auth, verified by the Express server. No Google/GitHub login for staff. | Stack Confirmed (C-10) / behaviour Proposed |
 | FR-AUTH-02 | Roles: Super Admin, Administrator, Sales Manager, Sales Executive, HR. | Proposed (roles named in brief; permissions provisional) |
 | FR-AUTH-03 | Every protected API enforces permissions server-side; UI hiding is cosmetic only. | Proposed (security rule) |
-| FR-AUTH-04 | Account creation by an administrator; no public self-registration. | Proposed |
-| FR-AUTH-05 | Password reset and account lockout/rate limiting. | Proposed |
+| FR-AUTH-04 | Accounts are created by invitation from an authorised user. Supabase public sign-ups are disabled; no self-registration. | Proposed |
+| FR-AUTH-05 | Password reset (via Supabase) and rate limiting/lockout. | Proposed |
+| FR-AUTH-06 | The browser never receives a Supabase token; it holds only an HttpOnly session cookie issued by the Express server. | Proposed (D-03) |
+| FR-AUTH-07 | MFA (TOTP) for Super Admin and Administrator. | Proposed, P2 |
 
 ### 5.3 CRM (behaviour Pending — REQ-003, REQ-021)
 
@@ -148,7 +155,7 @@ The brief confirms a Calculator module exists but **not what it calculates**. Th
 
 | ID | Requirement | Status |
 |---|---|---|
-| FR-CAL-01 | Purpose, audience (public vs staff), inputs, outputs and formulas. | **Pending — blocker for the module** |
+| FR-CAL-01 | Purpose, audience (public vs staff), inputs, outputs and formulas. | Demo specification now (URJ-056); real specification **Pending**, required before launch |
 | FR-CAL-02 | Formula logic must be implemented from client-signed-off specifications only and stored as configuration or clearly versioned code, never invented. | Proposed (rule) |
 | FR-CAL-03 | Calculator results can optionally feed a Lead or Quotation. | Proposed (P2) |
 
@@ -250,7 +257,7 @@ Concise summaries; screens are specified in `FRONTEND_SPECIFICATION.md`, data in
 **US-11 WhatsApp contact**
 - The button opens WhatsApp to the client's number with a prefilled message; it works on mobile and desktop.
 
-**US-12 Calculator** *(Blocked until REQ-002 resolved)*
+**US-12 Calculator** *(demo specification now; real acceptance criteria after REQ-002 is resolved)*
 - Acceptance criteria to be written after formulas and inputs are signed off.
 
 ## 9. Main user journeys
@@ -283,7 +290,7 @@ Where the reference site groups Careers under a "People" menu with other pages (
 
 ## 12. Calculator requirements and unresolved questions
 
-Unresolved (all owned by Client): purpose; public or staff-only; inputs; outputs; formulas and their authority/source; units and rounding; assumptions shown to the user; whether results may be stored; whether they can seed a quotation; disclaimers needed. **No development begins until written sign-off** (ticket URJ-056).
+Unresolved (all owned by Client): purpose; public or staff-only; inputs; outputs; formulas and their authority/source; units and rounding; assumptions shown to the user; whether results may be stored; whether they can seed a quotation; disclaimers needed. **Real behaviour needs written sign-off before launch.** Until then the calculator is built from a clearly labelled demo specification kept in configuration (ticket URJ-056), so no real formula is ever hardcoded or invented.
 
 ## 13. WhatsApp and Careers workflows
 
@@ -307,7 +314,9 @@ See NFR-01 to NFR-04 and NFR-10. Detailed implementation rules live in `FRONTEND
 ## 16. MVP scope
 
 **Proposed MVP (all P0 tickets):** project foundation; public pages (Home, About, Contact; Leadership and Awards if content supplied); authentication + RBAC + audit logging; product catalogue (read) and enquiry capture into Leads; basic CRM (list, detail, activities, assignment, status); quotation drafting with server-side totals and PDF; dashboard shell.
-**Not in MVP unless approved:** Calculator (blocked), WhatsApp API, approval workflow (pending REQ-004), email notifications, CSV export, Careers (P1 — client to confirm whether recruitment is launch-critical).
+**Not in MVP unless approved:** Calculator (built with a demo specification; real specification needed before it goes live), WhatsApp API, approval workflow (pending REQ-004), email notifications, CSV export, Careers (P1 — client to confirm whether recruitment is launch-critical).
+
+**Dummy-data build (D-07):** every module is built end to end with dummy data first. Launch is blocked until real data replaces it and the launch gate passes (URJ-073).
 
 ## 17. Out of scope (Proposed)
 
@@ -323,26 +332,29 @@ Client-supplied: brand assets, company details, content, product data, calculato
 
 | ID | Risk | Impact | Mitigation |
 |---|---|---|---|
-| R-01 | Calculator rules never specified or specified late. | Module blocked | Treat as blocker (URJ-056); do not start Phase 6 calculator work without sign-off. |
+| R-01 | Calculator rules never specified or specified late. | Module cannot go live | Build with a configuration-driven demo spec (URJ-056); the real spec is a launch gate (URJ-073); never hardcode formulas. |
 | R-02 | Quotation/tax rules change late. | Rework in totals logic | Isolate in a configurable calculation service with tests. |
 | R-03 | Content and assets (logo, certificates) arrive late. | Public site stalls | Build with clearly marked placeholders; never fake credentials. |
 | R-04 | SPA SEO weakness. | Poor discoverability | Prerender decision (NFR-10). |
 | R-05 | Personal data (leads, resumes) mishandled. | Legal and reputational | Security doc controls; REQ-019. |
 | R-06 | Scope creep from reference-site features. | Delays | Only features in this PRD; changes go through a ticket. |
 | R-07 | Reference site data is inconsistent (see Appendix A) and may be mistaken for authority. | Wrong public figures | Reference figures are never reused. |
-| R-08 | Database choice delayed. | Blocks Phase 3 | Decision record URJ-020 before Phase 3. |
+| R-08 | ~~Database choice delayed.~~ Resolved: Supabase (C-09). | — | — |
+| R-09 | Dummy data reaches production. | False claims, legal and reputational harm | Dummy rules (Rules §17), `is_dummy` flags, launch gate URJ-073, `ALLOW_DUMMY_DATA=false` in production. |
+| R-10 | Two systems (Supabase Auth and Express sessions) drift apart (disabled users, password changes). | Access-control gaps | Security §21 integration controls and tests. |
+| R-11 | Supabase misconfiguration (sign-ups on, Data API exposed, keys leaked). | Data breach | Security §21 checklist in URJ-020 and URJ-066. |
 
 ### 18.3 Open questions
 
 | ID | Question | Why it matters | Current status | Owner |
 |---|---|---|---|---|
-| REQ-001 | Which database should be used? | Determines data model and implementation | Pending — PostgreSQL recommended, not approved | Client/Developer |
-| REQ-002 | What does the calculator calculate? | Determines formulas and interface | Pending (blocker) | Client |
+| REQ-001 | Which database should be used? | Determines data model and implementation | **Resolved 11 Dec 2026: Supabase (hosted Postgres)** | Owner |
+| REQ-002 | What does the calculator calculate? | Determines formulas and interface | Pending (demo spec used meanwhile; required before launch) | Client |
 | REQ-003 | Does the company have an existing CRM? | Determines integration versus custom development | Pending | Client |
 | REQ-004 | What is the quotation approval process? | Determines permissions and workflow | Pending | Client |
 | REQ-005 | What WhatsApp functionality is required? | Determines integration complexity | Pending | Client |
 | REQ-006 | What is the relationship between URJAVYA POWER and the reference company, and what (if any) content or branding may be shared? | Copyright/brand risk; content sourcing | Pending | Client |
-| REQ-007 | What are URJAVYA's actual product lines and categories? (The reference site's categories are not assumed.) | Catalogue structure, navigation | Pending | Client |
+| REQ-007 | What are URJAVYA's actual product lines and categories? | Catalogue structure, navigation | Working answer: same range as the reference site (10 categories, dummy product data). Real data Pending. | Client |
 | REQ-008 | Which brand assets exist: logo files, colours, fonts, guidelines? | Design system | Pending | Client |
 | REQ-009 | Official company details: registered address, phones, emails, GST/CIN, social links? | Footer, contact page, quotation header | Pending | Client |
 | REQ-010 | Who are the leaders to list, and which awards/certificates may be published (with documents)? | Leadership and Awards pages | Pending | Client |
@@ -351,7 +363,7 @@ Client-supplied: brand assets, company details, content, product data, calculato
 | REQ-013 | Is online ordering/checkout needed, or enquiry/quotation only? | Scope (large) | Pending — assumed no | Client |
 | REQ-014 | Should prices be shown publicly? | Product data and privacy of pricing | Pending | Client |
 | REQ-015 | Are the five proposed roles and the permission matrix acceptable? | Security model | Pending | Client |
-| REQ-016 | Hosting target, domain, budget and who operates production? | Deployment design | Pending | Client/Developer |
+| REQ-016 | Hosting target, domain, budget and who operates production? The site and `/api` must be served from one domain (D-06). | Deployment design, cookie security | Pending | Client/Developer |
 | REQ-017 | Which email provider/sender domain will be used? | Transactional email | Pending | Client |
 | REQ-018 | Languages required (English, Hindi)? | i18n scope | Pending | Client |
 | REQ-019 | Privacy policy, data retention and legal requirements for leads and resumes? | Compliance | Pending (counsel) | Client |
@@ -366,12 +378,32 @@ Client-supplied: brand assets, company details, content, product data, calculato
 | REQ-028 | Required quotation PDF layout and branding? | PDF design | Pending | Client |
 | REQ-029 | Who updates public content (About, products, awards) after launch — developers or staff via admin screens? | Admin scope, CMS need | Pending | Client |
 | REQ-030 | Does the client have authorised access or screenshots of the reference CRM for pattern guidance? | CRM design inputs | Pending | Client |
+| REQ-031 | Who owns the Supabase organisation and projects (dev, staging, production), on which plan and in which region? What backup retention does that plan give? | Cost, data location, recovery | Pending | Owner/Client |
+| REQ-032 | For each dummy item in `DUMMY_DATA_REGISTER.md`, who supplies the real data and by when? | Launch gate (URJ-073) | Pending | Client |
+
+---
+
+## 19. Decision log
+
+| ID | Date | Decision | Source |
+|---|---|---|---|
+| D-01 | 11 Dec 2026 | Database is Supabase (hosted Postgres). Only the Express server talks to it. | Owner |
+| D-02 | 11 Dec 2026 | Authentication uses Supabase Auth (passwords, verification, reset, optional MFA handled by Supabase). | Owner |
+| D-03 | 11 Dec 2026 | Option D: Express verifies credentials with Supabase, then issues its own opaque, per-device session in an HttpOnly cookie. The browser never holds a Supabase token. | Owner ("go") on recommendation |
+| D-04 | 11 Dec 2026 | Staff sign in with email and password only. No Google/GitHub for staff. | Owner ("go") on recommendation |
+| D-05 | 11 Dec 2026 | Supabase public sign-ups are disabled; the Data API is disabled; RLS stays on; new Supabase key types are used. | Owner ("go") on recommendation |
+| D-06 | 11 Dec 2026 | The site and `/api` are served from one domain. | Owner ("go") on recommendation |
+| D-07 | 11 Dec 2026 | Build everything with dummy data first; replace with real data after the site is complete and before launch. | Owner |
+| D-08 | 11 Dec 2026 | MFA is P2. | Owner ("go") on recommendation |
+| D-09 | 11 Dec 2026 | Product range follows the reference site (10 working categories); product data is dummy. | Owner |
+
+Reading D-03 to D-06 as accepted is an interpretation of a bare "go"; correct it if any was not intended.
 
 ---
 
 ## Appendix A — Reference Website Audit
 
-**Method:** pages were retrieved with a read-only page fetch on 27 Oct 2026. The fetch returns server-delivered HTML as text. It does **not** execute JavaScript, run forms, show rendered layouts, measure responsiveness or reveal floating widgets injected by scripts. Visual layout, interactions, mobile behaviour and anything behind login were **not** observed.
+**Method:** pages were retrieved with a read-only page fetch on 11 Dec 2026. The fetch returns server-delivered HTML as text. It does **not** execute JavaScript, run forms, show rendered layouts, measure responsiveness or reveal floating widgets injected by scripts. Visual layout, interactions, mobile behaviour and anything behind login were **not** observed.
 
 **Pages inspected:** Home, Contact, Career, On Grid Solar Panel category, and the CRM login URL (public page only; no authentication attempted).
 **Pages listed in navigation but not inspected:** About Us, Board of Directors, Management Person, Awards & Certificates, other product categories, single product pages, Life at ASSPL, CSR, Blog, Cart/Checkout.
