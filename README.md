@@ -28,8 +28,6 @@ Not used: Next.js, other frameworks or runtimes, TypeScript (unless approved lat
 └── README.md
 ```
 
-`server/` is an empty placeholder until ticket URJ-003.
-
 ## Prerequisites
 
 - Node.js version from `.nvmrc` (currently **26**, an LTS release line). Use `nvm use` or an equivalent.
@@ -45,8 +43,9 @@ Run commands are added here as the tickets that create them land. Until then the
 | Install client | `cd client && npm install` | URJ-002 |
 | Run client (http://localhost:5173) | `cd client && npm run dev` | URJ-002 |
 | Lint, format check, build client | `cd client && npm run lint`, `npm run format:check`, `npm run build` | URJ-002 |
-| Install and run server | `TBD` | URJ-003 |
-| Run tests | `TBD` | URJ-004 |
+| Install server | `cd server && npm install` | URJ-003 |
+| Run server (http://127.0.0.1:4000) | `cd server && npm start` | URJ-003 |
+| Run server tests | `cd server && npm test` | URJ-004 |
 | CI | automatic on pull requests | URJ-005 |
 
 ### Environment variables

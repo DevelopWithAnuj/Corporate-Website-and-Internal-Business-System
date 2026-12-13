@@ -1,0 +1,114 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const NODE_ENVS = ['development', 'test', 'production'];
+const LOG_LEVELS = [
+  'fatal',
+  'error',
+  'warn',
+  'info',
+  'debug',
+  'trace',
+  'silent',
+];
+
+export class ConfigError extends Error {
+  constructor(problems) {
+    super(`Invalid configuration:\n- ${problems.join('\n- ')}`);
+    this.name = 'ConfigError';
+    this.problems = problems;
+  }
+}
+
+/**
+ * Loads server/.env into process.env when the file exists. Real deployments
+ * set variables in the platform instead and have no file.
+ */
+export function loadEnvFile(file = path.resolve(process.cwd(), '.env')) {
+  if (fs.existsSync(file)) process.loadEnvFile(file);
+}
+
+function parsePort(raw, problems) {
+  if (!raw || !/^\d+$/.test(raw) || Number(raw) < 1 || Number(raw) > 65535) {
+    problems.push(
+      'PORT is required and must be a whole number from 1 to 65535',
+    );
+    return undefined;
+  }
+  return Number(raw);
+}
+
+function parseOrigins(raw, isProduction, problems) {
+  if (!raw || !raw.trim()) {
+    problems.push('CLIENT_ORIGIN is required (comma-separated origins)');
+    return [];
+  }
+  const origins = [];
+  for (const item of raw.split(',').map((value) => value.trim())) {
+    if (!item) continue;
+    if (item.includes('*')) {
+      problems.push('CLIENT_ORIGIN must not contain a wildcard');
+      continue;
+    }
+    let url;
+    try {
+      url = new URL(item);
+    } catch {
+      problems.push(`CLIENT_ORIGIN has an invalid origin: ${item}`);
+      continue;
+    }
+    if (!['http:', 'https:'].includes(url.protocol) || url.origin !== item) {
+      problems.push(
+        `CLIENT_ORIGIN must be an origin such as https://example.com (no path or trailing slash): ${item}`,
+      );
+      continue;
+    }
+    if (isProduction && url.protocol !== 'https:') {
+      problems.push(`CLIENT_ORIGIN must use https in production: ${item}`);
+      continue;
+    }
+    origins.push(item);
+  }
+  return origins;
+}
+
+/**
+ * Validates environment variables and returns an immutable config object.
+ * Throws ConfigError listing every problem so the process can fail fast.
+ */
+export function parseConfig(env = process.env) {
+  const problems = [];
+
+  const nodeEnv = env.NODE_ENV;
+  if (!NODE_ENVS.includes(nodeEnv)) {
+    problems.push(
+      `NODE_ENV is required and must be one of: ${NODE_ENVS.join(', ')}`,
+    );
+  }
+  const isProduction = nodeEnv === 'production';
+
+  const port = parsePort(env.PORT, problems);
+  const clientOrigins = parseOrigins(env.CLIENT_ORIGIN, isProduction, problems);
+
+  const host =
+    env.HOST === undefined || env.HOST === '' ? '127.0.0.1' : env.HOST;
+
+  const logLevel =
+    env.LOG_LEVEL === undefined || env.LOG_LEVEL === ''
+      ? 'info'
+      : env.LOG_LEVEL;
+  if (!LOG_LEVELS.includes(logLevel)) {
+    problems.push(`LOG_LEVEL must be one of: ${LOG_LEVELS.join(', ')}`);
+  }
+
+  if (problems.length > 0) throw new ConfigError(problems);
+
+  return Object.freeze({
+    nodeEnv,
+    isProduction,
+    port,
+    host,
+    clientOrigins: Object.freeze(clientOrigins),
+    logLevel,
+  });
+}
