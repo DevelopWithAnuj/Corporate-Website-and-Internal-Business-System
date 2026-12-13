@@ -10,17 +10,17 @@ Labels, terminology and REQ IDs follow `PRD.md`. Ticket IDs refer to `FEATURE_TI
 
 ## 1. Overview
 
-| Phase | Name | Tickets | Effort range (dev-days, summed from tickets) |
-|---|---|---|---|
-| 0 | Client discovery and requirements validation | URJ-006–008 | 4–8 (client-dependent; non-blocking for the build) |
-| 1 | Architecture, repository setup and development foundation | URJ-001–005 | 4–7.5 |
-| 2 | Design system and public website | URJ-009–019, URJ-071 | 18.5–29 |
-| 3 | Database, authentication and permissions | URJ-020–030 | 19.5–29.5 |
-| 4 | Product catalogue and lead capture | URJ-031–039, URJ-072 | 17.5–25 |
-| 5 | CRM and sales workflows | URJ-040–047 | 17.5–23 |
-| 6 | Quotations and calculator | URJ-048–059 | 27.5–41.5 (calculator ranges uncertain) |
-| 7 | WhatsApp and Careers | URJ-060–064 | 13.5–21 (including URJ-061, P2: 5–10) |
-| 8 | Integration testing, security review and deployment | URJ-065–070, URJ-073 | 16.5–29.5 |
+| Phase | Name                                                      | Tickets              | Effort range (dev-days, summed from tickets)       |
+| ----- | --------------------------------------------------------- | -------------------- | -------------------------------------------------- |
+| 0     | Client discovery and requirements validation              | URJ-006–008          | 4–8 (client-dependent; non-blocking for the build) |
+| 1     | Architecture, repository setup and development foundation | URJ-001–005          | 4–7.5                                              |
+| 2     | Design system and public website                          | URJ-009–019, URJ-071 | 18.5–29                                            |
+| 3     | Database, authentication and permissions                  | URJ-020–030          | 19.5–29.5                                          |
+| 4     | Product catalogue and lead capture                        | URJ-031–039, URJ-072 | 17.5–25                                            |
+| 5     | CRM and sales workflows                                   | URJ-040–047          | 17.5–23                                            |
+| 6     | Quotations and calculator                                 | URJ-048–059          | 27.5–41.5 (calculator ranges uncertain)            |
+| 7     | WhatsApp and Careers                                      | URJ-060–064          | 13.5–21 (including URJ-061, P2: 5–10)              |
+| 8     | Integration testing, security review and deployment       | URJ-065–070, URJ-073 | 16.5–29.5                                          |
 
 Ranges are arithmetic sums of ticket ranges and inherit their uncertainty; tickets marked ⚠ uncertain may change materially after Phase 0. Sums were computed by script from the ticket headers (see §4).
 
@@ -61,6 +61,8 @@ Phase 2 (front-end only) and Phase 3 (backend) can run concurrently with two dev
 - **Deferred to later phases:** Calculator specification (URJ-056) may continue in parallel with later phases but gates Phase 6 calculator work; remaining low-priority questions (e.g. languages beyond English).
 
 ## Phase 1 — Architecture, repository setup and development foundation
+
+**Implementation status (13 Dec 2026):** URJ-001, URJ-002 and URJ-003 are implemented and locally verified. URJ-004 has server tests but is not complete until client test tooling is configured. URJ-005 has not started.
 
 - **Objective:** A working, tested, linted skeleton of the approved stack with CI.
 - **Scope:** Repository, client/server scaffolds, config, health, error handling, tests, CI.

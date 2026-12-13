@@ -10,7 +10,7 @@
 
 - One ticket = one coding prompt = one branch/PR (`Rules.md` §12). Do tickets in dependency order.
 - **Priority:** **P0** required for the agreed MVP or necessary security foundation · **P1** important, can follow the foundation · **P2** enhancement or later phase.
-- **Effort** is a range in *developer-days for one developer* (excludes review waiting time and client response time). Tickets flagged **⚠ uncertain** depend on unresolved requirements and their range may change materially. No calendar dates are promised because team availability is unknown.
+- **Effort** is a range in _developer-days for one developer_ (excludes review waiting time and client response time). Tickets flagged **⚠ uncertain** depend on unresolved requirements and their range may change materially. No calendar dates are promised because team availability is unknown.
 - Common test and quality requirements are defined once below and apply to every ticket in addition to its own list.
 - Phase mapping: see `Phases.md`. Milestone → Phase: M1→1 · M2→0 and 2 · M3→2 · M4→3 · M5→4 · M6→5 · M7→6 · M8→6 · M9→7 · M10→7 · M11→8.
 
@@ -27,6 +27,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 ## Milestone 1 — Project setup and tooling (Phase 1)
 
 ### URJ-001 — Repository bootstrap and `Memory.md`
+
 - **Priority:** P0 · **Milestone/Phase:** M1 / 1 · **Effort:** 0.5–1 day
 - **Description:** Initialise the repository structure, root tooling files and project memory log.
 - **Business purpose:** Gives every later ticket a consistent, safe starting point.
@@ -38,6 +39,8 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global + `Memory.md` accurately reflects state.
 
 ### URJ-002 — Client scaffold (Vite + React + Tailwind + lint/format)
+
+- **Implementation status (13 Dec 2026):** Implemented and verified locally. Dependencies, scripts, lockfile, lint/format configuration and placeholder app are in place.
 - **Priority:** P0 · **Milestone/Phase:** M1 / 1 · **Effort:** 1–2 days
 - **Description:** Create the `client/` app with Vite, React (JavaScript), Tailwind CSS, ESLint, Prettier.
 - **Business purpose:** Establish the approved frontend foundation.
@@ -49,6 +52,8 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global + dependency purposes recorded in Architecture §19.
 
 ### URJ-003 — Server scaffold (Express app, config, health, error handling)
+
+- **Implementation status (13 Dec 2026):** Implemented and verified locally. Express app/server split, config validation, request IDs, logging, health/readiness routes, standard errors and graceful shutdown are in place.
 - **Priority:** P0 · **Milestone/Phase:** M1 / 1 · **Effort:** 1–2 days
 - **Description:** Create `server/` with `app.js`/`server.js` split, validated config, request ID, logging, health endpoints, central error handler, standard response helpers.
 - **Business purpose:** Establish the approved backend foundation and API conventions.
@@ -60,6 +65,8 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-004 — Test tooling for client and server
+
+- **Implementation status (13 Dec 2026):** Partially implemented. Server uses Node's built-in test runner and has 28 passing tests; client Vitest/React Testing Library setup and sample component test remain.
 - **Priority:** P0 · **Milestone/Phase:** M1 / 1 · **Effort:** 1 day
 - **Description:** Configure Vitest + React Testing Library (client), a test runner + supertest (server), coverage reporting, and an example test in each.
 - **Business purpose:** Makes "required tests" enforceable for all tickets.
@@ -71,6 +78,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-005 — Continuous integration pipeline
+
 - **Priority:** P1 · **Milestone/Phase:** M1 / 1 · **Effort:** 0.5–1.5 days · **⚠ uncertain** (depends on Git host, REQ-016)
 - **Description:** CI runs install (frozen lockfile), lint, tests, build for both packages and a dependency audit on every PR.
 - **Business purpose:** Prevent regressions and enforce rules automatically.
@@ -86,6 +94,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 ## Milestone 2 — Requirements validation and UI foundation (Phases 0 and 2)
 
 ### URJ-006 — Client discovery and blocker resolution
+
 - **Priority:** P0 · **Milestone/Phase:** M2 / 0 · **Effort:** 2–4 days of effort spread over client availability · **⚠ uncertain**
 - **Description:** Run discovery sessions to resolve PRD open questions; record answers in the PRD with who decided and when. Not a build blocker (dummy data is used meanwhile, Rules §17); all answers are required before launch.
 - **Business purpose:** Avoid building on assumptions.
@@ -97,6 +106,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global (docs-only) + client acknowledgement recorded.
 
 ### URJ-007 — Brand and content intake
+
 - **Priority:** P0 · **Milestone/Phase:** M2 / 0 · **Effort:** 1–2 days (client-dependent) · **⚠ uncertain**
 - **Description:** Collect and catalogue brand assets and public content: logo files, colours, fonts, company details, leadership, awards/certificates with permissions, product data, photography.
 - **Business purpose:** Public pages need real, authorised content.
@@ -108,6 +118,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global (docs-only).
 
 ### URJ-008 — Complete reference audit with authorised material
+
 - **Priority:** P1 · **Milestone/Phase:** M2 / 0 · **Effort:** 1–2 days · **⚠ uncertain**
 - **Description:** Extend `PRD.md` Appendix A using authorised screenshots/access (CRM, remaining pages, mobile views, calculator/WhatsApp behaviour if any).
 - **Business purpose:** Replace unverified items with evidence.
@@ -119,6 +130,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global (docs-only).
 
 ### URJ-009 — Design tokens and Tailwind theme
+
 - **Priority:** P0 · **Milestone/Phase:** M2 / 2 · **Effort:** 1–1.5 days
 - **Description:** Implement colour, typography, spacing and radius tokens as CSS variables mapped into Tailwind; self-host fonts.
 - **Business purpose:** Consistent branding and easy rebrand when assets arrive.
@@ -130,6 +142,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-010 — Base UI component library
+
 - **Priority:** P0 · **Milestone/Phase:** M2 / 2 · **Effort:** 3–5 days
 - **Description:** Build Button, Input, Textarea, Select, Checkbox, FormField, Card, Badge/StatusPill, Alert/Toast, Modal, Spinner, Skeleton, EmptyState, ErrorState, Table/Pagination primitives.
 - **Business purpose:** Reuse and accessibility across public and staff UIs.
@@ -141,6 +154,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-011 — Public layout: header, mobile navigation, footer
+
 - **Priority:** P0 · **Milestone/Phase:** M2 / 2 · **Effort:** 2–3 days
 - **Description:** Implement `PublicLayout` with skip link, responsive header/menu, Products dropdown (data-driven placeholder until API exists), footer.
 - **Business purpose:** Navigation backbone of the public site.
@@ -152,6 +166,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-012 — Routing, error boundary, 404 and SEO component
+
 - **Priority:** P0 · **Milestone/Phase:** M2 / 2 · **Effort:** 1–2 days
 - **Description:** Route table, lazy-loaded route groups, global error boundary, 404 page, `SEO` head component, focus/title handling on route changes.
 - **Business purpose:** Reliable navigation and page metadata.
@@ -163,6 +178,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global + decision recorded.
 
 ### URJ-013 — API client and request-state utilities
+
 - **Priority:** P0 · **Milestone/Phase:** M2 / 2 · **Effort:** 1–2 days
 - **Description:** Central `apiClient` (base URL, JSON, error normalisation, abort support), `useApi`/`useAsync` hooks for loading/error/data, formatters (date, money, phone).
 - **Business purpose:** One consistent way to call the backend.
@@ -178,6 +194,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 ## Milestone 3 — Public website (Phase 2)
 
 ### URJ-014 — Home page
+
 - **Priority:** P0 · **Milestone/Phase:** M3 / 2 · **Effort:** 2–3 days · **⚠ uncertain** (content-dependent)
 - **Description:** Build Home per Frontend Spec §8 using client-supplied content/config; sections that depend on missing data render nothing or a clearly marked placeholder (dev only).
 - **Business purpose:** First impression and primary conversion path.
@@ -189,6 +206,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-015 — About page
+
 - **Priority:** P0 · **Milestone/Phase:** M3 / 2 · **Effort:** 1–1.5 days · **⚠ uncertain**
 - **Description:** About page per spec with client-supplied text.
 - **Business purpose:** Explain who the company is.
@@ -200,6 +218,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-016 — Leadership page
+
 - **Priority:** P1 · **Milestone/Phase:** M3 / 2 · **Effort:** 1–1.5 days · **⚠ uncertain**
 - **Description:** Data-driven profile grid for client-confirmed leaders.
 - **Business purpose:** Credibility.
@@ -211,6 +230,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-017 — Awards & Certificates page
+
 - **Priority:** P1 · **Milestone/Phase:** M3 / 2 · **Effort:** 1.5–2 days · **⚠ uncertain**
 - **Description:** Gallery/list with accessible lightbox for verified awards/certificates.
 - **Business purpose:** Trust signals.
@@ -222,6 +242,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-018 — Contact page (UI and validation, no submission yet)
+
 - **Priority:** P0 · **Milestone/Phase:** M3 / 2 · **Effort:** 1.5–2 days
 - **Description:** Contact layout, form UI with client-side validation, contact details block, map link; submit handler is wired in URJ-038.
 - **Business purpose:** Primary enquiry channel.
@@ -233,6 +254,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-019 — Accessibility and SEO pass for public pages
+
 - **Priority:** P1 · **Milestone/Phase:** M3 / 2 · **Effort:** 1.5–2.5 days
 - **Description:** Audit and fix a11y/SEO on all public pages; add sitemap/robots generation; apply the approved rendering strategy for metadata.
 - **Business purpose:** Meet NFR-02/04.
@@ -244,6 +266,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-071 — Dummy content pack (frontend)
+
 - **Priority:** P0 · **Milestone/Phase:** M3 / 2 · **Effort:** 2–3 days
 - **Description:** Create the clearly fake, swappable content for all public pages and placeholder images.
 - **Business purpose:** Lets the whole public site be built and reviewed before real content exists.
@@ -259,6 +282,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 ## Milestone 4 — Database and authentication (Phase 3)
 
 ### URJ-020 — Supabase project setup, hardening and decision record
+
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 1.5–2.5 days · **⚠ uncertain** (project ownership, plan, region: REQ-031)
 - **Description:** Create the development Supabase project, apply the Security §21.1 configuration, and record the stack decision (Supabase DB + Auth, Knex/pg) in the architecture doc.
 - **Business purpose:** Safe, reproducible foundation for data and authentication.
@@ -268,7 +292,9 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Acceptance criteria:** A new developer can connect locally from the README; an attempted call with the publishable key cannot read or write any table; a sign-up request directly against Supabase Auth is refused; keys are not present in the repo or client bundle.
 - **Required tests:** Recorded manual checks for the three criteria above (real outputs); a script/test that fails if `SUPABASE_SECRET_KEY` appears in the client build.
 - **Definition of Done:** Global + Security §21.1 checklist ticked with evidence.
+
 ### URJ-021 — Database access layer and base migrations
+
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 2–3 days
 - **Description:** Connection pooling to Supabase Postgres, migration tooling, readiness check, base tables: `profiles`, `sessions`, `audit_logs`, `files`.
 - **Business purpose:** Persistence foundation for auth and later modules.
@@ -278,7 +304,9 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Acceptance criteria:** Migrations apply forward cleanly on an empty database and are repeatable; `/ready` reports DB status; every table has RLS on; rollback notes exist.
 - **Required tests:** Integration tests running migrations on an ephemeral/test database; constraint tests (unique email, role check); test that the app role cannot update/delete audit rows.
 - **Definition of Done:** Global.
+
 ### URJ-022 — Security middleware baseline
+
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 1–2 days
 - **Description:** Helmet headers, CORS allow-list, rate-limiting framework, body-size limits, request validation middleware.
 - **Business purpose:** Secure-by-default API.
@@ -290,6 +318,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-023 — Authentication API (Supabase verification + Express sessions)
+
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 3–4 days
 - **Description:** Login, logout, `GET /auth/me`, per-device sessions with rotation, reuse detection, idle and absolute expiry, throttling.
 - **Business purpose:** Secure staff access with immediate revocation and no token in the browser.
@@ -299,7 +328,9 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Acceptance criteria:** Valid login sets the cookie and returns the profile only; wrong password and unknown email are indistinguishable; user without an active profile or a disabled user cannot get or keep a session; reuse of a rotated cookie outside the grace window revokes that session; session dies at idle and absolute limits; logout revokes.
 - **Required tests:** Integration and unit tests for every criterion, plus a parallel-rotation test, expiry boundaries, and "Supabase user without profile".
 - **Definition of Done:** Global + Security §20.1 and §21.3 checks passed.
+
 ### URJ-024 — RBAC middleware and permission map
+
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 1.5–2.5 days · **⚠ uncertain** (matrix pending REQ-015)
 - **Description:** Single permission map, `authorize(permission)` middleware, scope helpers (own/team/all), startup check that non-public routes declare permissions.
 - **Business purpose:** Enforce access rules on the backend.
@@ -311,6 +342,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-025 — Audit log service
+
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 1–1.5 days
 - **Description:** `auditService.record()` with redaction, request ID, actor, entity; read endpoint for authorised roles.
 - **Business purpose:** Traceability of sensitive actions.
@@ -322,6 +354,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-026 — Super Admin bootstrap script
+
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 0.5–1 day
 - **Description:** One-time CLI script that creates the first Super Admin (Supabase user via admin API plus the `profiles` row).
 - **Business purpose:** Safe initial access without default credentials.
@@ -331,7 +364,9 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Acceptance criteria:** Exactly one active Super Admin is created and can sign in; a second run is rejected; an audit entry exists.
 - **Required tests:** Integration test of the script logic, including partial-failure compensation.
 - **Definition of Done:** Global.
+
 ### URJ-027 — User management API (invites, roles, disable)
+
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 2.5–3.5 days
 - **Description:** Invite, list, update, disable users; role assignment rules; admin-initiated recovery.
 - **Business purpose:** Staff onboarding and offboarding without public sign-up.
@@ -341,7 +376,9 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Acceptance criteria:** Matrix rules enforced via the API; Administrator cannot create or modify a Super Admin; invite works once and expires; disabled user loses access immediately.
 - **Required tests:** Integration tests per role for each endpoint including escalation attempts, invite reuse/expiry, and failure between the two creation steps.
 - **Definition of Done:** Global + security checklist.
+
 ### URJ-028 — Frontend authentication (login, session, route guards)
+
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 2–3 days
 - **Description:** Login page, `AuthProvider` (state from `GET /auth/me`), `RequireAuth`/`RequirePermission`, accept-invite, change-password, logout, session-expired handling.
 - **Business purpose:** Usable and safe staff sign-in.
@@ -351,7 +388,9 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Acceptance criteria:** Login/logout works; a revoked or expired session returns the user to login; protected routes are inaccessible when signed out; nothing sensitive in web storage (checked in dev tools).
 - **Required tests:** Component tests for guards and error states; mocked-API flow tests; a test that fails if the client imports a Supabase package.
 - **Definition of Done:** Global.
+
 ### URJ-029 — Staff dashboard shell and user management UI
+
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 3–4 days
 - **Description:** `StaffLayout` (sidebar, top bar, role-aware nav), placeholder dashboard, user list/create/edit/disable screens.
 - **Business purpose:** Operable admin area.
@@ -363,6 +402,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-030 — Password reset and account recovery
+
 - **Priority:** P1 · **Milestone/Phase:** M4 / 3 · **Effort:** 1.5–2.5 days · **⚠ uncertain** (custom SMTP, REQ-017)
 - **Description:** Forgot/reset flow using Supabase's reset email; the new password is set through Express so sessions are revoked.
 - **Business purpose:** Self-service recovery without exposing passwords.
@@ -372,11 +412,13 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Acceptance criteria:** Reset works once; expired/used link fails; old sessions die; no user enumeration.
 - **Required tests:** Integration tests for expiry, reuse, enumeration parity, cooldown, session revocation.
 - **Definition of Done:** Global + security checklist.
+
 ---
 
 ## Milestone 5 — Product catalogue and enquiries (Phase 4)
 
 ### URJ-031 — Product and category schema with staff API
+
 - **Priority:** P0 · **Milestone/Phase:** M5 / 4 · **Effort:** 2–3 days · **⚠ uncertain** (REQ-007, REQ-014)
 - **Description:** Migrations and staff CRUD API for `product_categories`, `products`, `product_images` (metadata).
 - **Business purpose:** Manage the catalogue without code changes.
@@ -388,6 +430,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-032 — Public catalogue read API
+
 - **Priority:** P0 · **Milestone/Phase:** M5 / 4 · **Effort:** 1–1.5 days
 - **Description:** Public `GET /product-categories`, `GET /products`, `GET /products/:slug` returning only active, public-safe fields.
 - **Business purpose:** Feed the public site.
@@ -399,6 +442,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-033 — Public product listing and detail pages
+
 - **Priority:** P0 · **Milestone/Phase:** M5 / 4 · **Effort:** 3–4 days
 - **Description:** Category grid, product list, product detail with specs and "Request a quote" action; wire Products dropdown to real categories.
 - **Business purpose:** Let visitors discover offerings and start an enquiry.
@@ -410,6 +454,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-034 — Staff product management UI
+
 - **Priority:** P1 · **Milestone/Phase:** M5 / 4 · **Effort:** 3–4 days
 - **Description:** Category and product list/editor screens including specification editor and image management.
 - **Business purpose:** Staff-maintained catalogue.
@@ -421,6 +466,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-035 — File storage service and product image upload
+
 - **Priority:** P1 · **Milestone/Phase:** M5 / 4 · **Effort:** 2–3 days · **⚠ uncertain** (storage provider)
 - **Description:** Storage adapter (local + approved production driver), upload pipeline with content sniffing, public/private visibility, product image endpoints.
 - **Business purpose:** Safe handling of files, reused by Careers.
@@ -432,6 +478,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global + security checklist.
 
 ### URJ-036 — Customers, leads and lead activities schema
+
 - **Priority:** P0 · **Milestone/Phase:** M5 / 4 · **Effort:** 1.5–2 days · **⚠ uncertain** (REQ-021 status values)
 - **Description:** Migrations and repositories for `customers`, `leads`, `lead_activities`; configurable lead-status list.
 - **Business purpose:** Lead capture needs somewhere to land; CRM builds on it.
@@ -443,6 +490,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-037 — Public enquiry API (creates Lead)
+
 - **Priority:** P0 · **Milestone/Phase:** M5 / 4 · **Effort:** 1.5–2 days
 - **Description:** `POST /enquiries` validates and creates a Lead with source/product reference, consent timestamp and activity entry.
 - **Business purpose:** Capture every website enquiry reliably and safely.
@@ -454,6 +502,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global + security checklist.
 
 ### URJ-038 — Wire Contact and product enquiry forms
+
 - **Priority:** P0 · **Milestone/Phase:** M5 / 4 · **Effort:** 1–1.5 days
 - **Description:** Connect `EnquiryForm` to the API; success/error/rate-limit states; product prefill.
 - **Business purpose:** Complete the visitor-to-lead path.
@@ -465,6 +514,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-039 — Enquiry email notification
+
 - **Priority:** P2 · **Milestone/Phase:** M5 / 4 · **Effort:** 1–1.5 days · **⚠ uncertain** (REQ-017)
 - **Description:** Notify a configured inbox/role when a new lead arrives.
 - **Business purpose:** Faster first response.
@@ -476,6 +526,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-072 — Dummy database seed framework and catalogue seeds
+
 - **Priority:** P0 · **Milestone/Phase:** M5 / 4 · **Effort:** 1.5–2.5 days
 - **Description:** A `seed:dummy` command with one seeder file per module, the `is_dummy` convention, and the first seeders: 10 working product categories (following the reference range), dummy products with generated placeholder images, fake prices.
 - **Business purpose:** Gives every later phase realistic data to build and test with.
@@ -491,6 +542,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 ## Milestone 6 — CRM (Phase 5)
 
 ### URJ-040 — Lead management API (list, search, filter, update, assign)
+
 - **Priority:** P0 · **Milestone/Phase:** M6 / 5 · **Effort:** 3–4 days
 - **Description:** Staff endpoints for leads with scoped visibility (own/team/all), search/filter/sort/pagination, manual create, update, assign/reassign, soft delete.
 - **Business purpose:** Core of the CRM.
@@ -502,6 +554,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global + security checklist.
 
 ### URJ-041 — Lead list UI
+
 - **Priority:** P0 · **Milestone/Phase:** M6 / 5 · **Effort:** 3–4 days
 - **Description:** Lead table with search, filters, sort, pagination, status pills, mobile card layout, URL-synced filters.
 - **Business purpose:** Daily working view for sales staff.
@@ -513,6 +566,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-042 — Lead detail and activity timeline
+
 - **Priority:** P0 · **Milestone/Phase:** M6 / 5 · **Effort:** 3 days
 - **Description:** Lead detail page with contact/source info, timeline, add-activity form (note/call/follow-up), edit fields.
 - **Business purpose:** Record every interaction.
@@ -524,6 +578,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-043 — Lead status workflow and assignment rules
+
 - **Priority:** P0 · **Milestone/Phase:** M6 / 5 · **Effort:** 1.5–2.5 days · **⚠ uncertain** (REQ-021)
 - **Description:** Enforce allowed status transitions from configuration; require reason when marking lost; assignment UI for permitted roles.
 - **Business purpose:** Consistent pipeline.
@@ -535,6 +590,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-044 — Customer records and lead conversion
+
 - **Priority:** P1 · **Milestone/Phase:** M6 / 5 · **Effort:** 2–3 days
 - **Description:** Customer list/detail and "Convert to customer" action linking leads and quotations.
 - **Business purpose:** Maintain a master record per customer.
@@ -546,6 +602,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-045 — Follow-ups and reminders
+
 - **Priority:** P1 · **Milestone/Phase:** M6 / 5 · **Effort:** 2 days
 - **Description:** Follow-up dates on activities, "due/overdue" lists, dashboard widget.
 - **Business purpose:** Prevent forgotten leads.
@@ -557,6 +614,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-046 — CRM dashboard metrics
+
 - **Priority:** P1 · **Milestone/Phase:** M6 / 5 · **Effort:** 2–3 days · **⚠ uncertain** (metrics to confirm)
 - **Description:** Aggregated counts by status/source/owner scoped by role.
 - **Business purpose:** Pipeline visibility.
@@ -568,6 +626,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-047 — Lead CSV export
+
 - **Priority:** P2 · **Milestone/Phase:** M6 / 5 · **Effort:** 1–1.5 days
 - **Description:** Permissioned, audited export of the filtered lead list.
 - **Business purpose:** Reporting needs.
@@ -583,6 +642,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 ## Milestone 7 — Quotation management (Phase 6)
 
 ### URJ-048 — Quotation schema and numbering
+
 - **Priority:** P0 · **Milestone/Phase:** M7 / 6 · **Effort:** 1.5–2.5 days · **⚠ uncertain** (REQ-011, REQ-012)
 - **Description:** Migrations for `quotations`, `quotation_items`, `tax_rules` (empty), and transactional numbering.
 - **Business purpose:** Reliable quotation records.
@@ -594,6 +654,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-049 — Quotation draft API (create, edit, line items)
+
 - **Priority:** P0 · **Milestone/Phase:** M7 / 6 · **Effort:** 3–4 days
 - **Description:** Create/edit draft quotations with line items from catalogue or free text; item snapshots; status transitions up to "draft"/"sent" subject to approval rules.
 - **Business purpose:** Core quotation capability.
@@ -605,6 +666,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global + security checklist.
 
 ### URJ-050 — Server-side totals and tax-rule configuration
+
 - **Priority:** P0 · **Milestone/Phase:** M7 / 6 · **Effort:** 2–3 days · **⚠ uncertain** (REQ-011)
 - **Description:** Pricing service computing line totals, discounts, taxes, grand total with documented rounding; admin-managed `tax_rules`.
 - **Business purpose:** Correct, auditable money calculations without hardcoded tax.
@@ -616,6 +678,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global + client sign-off of examples recorded.
 
 ### URJ-051 — Quotation editor UI
+
 - **Priority:** P0 · **Milestone/Phase:** M7 / 6 · **Effort:** 4–6 days
 - **Description:** Editor per Frontend Spec §12 with line-item grid, product picker, server-refreshed totals, role/status-aware actions.
 - **Business purpose:** Efficient quote creation.
@@ -627,6 +690,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-052 — Quotation list and status UI
+
 - **Priority:** P0 · **Milestone/Phase:** M7 / 6 · **Effort:** 2 days
 - **Description:** Searchable/filterable list with status pills, totals, owners.
 - **Business purpose:** Find and track quotations.
@@ -638,6 +702,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-053 — Quotation PDF generation
+
 - **Priority:** P0 · **Milestone/Phase:** M7 / 6 · **Effort:** 3–4 days · **⚠ uncertain** (layout REQ-028)
 - **Description:** Server-generated PDF from stored data with branding, items, totals, terms; download endpoint and in-app preview.
 - **Business purpose:** Professional deliverable to customers.
@@ -649,6 +714,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-054 — Approval workflow and price-change controls
+
 - **Priority:** P1 · **Milestone/Phase:** M7 / 6 · **Effort:** 3–4 days · **⚠ uncertain** (REQ-004)
 - **Description:** Implement the client-approved approval flow, thresholds and approver rules.
 - **Business purpose:** Control discounts and issued prices.
@@ -660,6 +726,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global + client sign-off recorded.
 
 ### URJ-055 — Send quotation by email / shareable link
+
 - **Priority:** P2 · **Milestone/Phase:** M7 / 6 · **Effort:** 2–3 days · **⚠ uncertain** (REQ-017)
 - **Description:** Send the PDF to a customer email or via an expiring secure link; log in timeline.
 - **Business purpose:** Faster delivery.
@@ -675,6 +742,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 ## Milestone 8 — Calculator (Phase 6)
 
 ### URJ-056 — Calculator specification (demo now, signed-off before launch)
+
 - **Priority:** P0 (the signed-off version gates launch) · **Milestone/Phase:** M8 / 6 · **Effort:** 1–2 days for the demo spec; client sign-off effort is separate · **⚠ uncertain**
 - **Description:** Write a clearly labelled DEMO specification so the calculator can be built, then replace it with the client-signed specification (purpose, audience, inputs, units, formulas with sources, outputs, rounding, disclaimers, acceptance examples).
 - **Business purpose:** Build the module now without inventing real engineering formulas; the real rules are a data/config swap.
@@ -684,7 +752,9 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Acceptance criteria:** Demo spec and its worked examples exist; the register lists the calculator as dummy; the real-spec checklist is documented.
 - **Required tests:** Review.
 - **Definition of Done:** Global (docs plus config) + launch requirement recorded.
+
 ### URJ-057 — Calculator engine
+
 - **Priority:** P1 · **Milestone/Phase:** M8 / 6 · **Effort:** 2–4 days · **⚠ uncertain**
 - **Description:** Pure calculation module (server and/or shared) implementing exactly the signed-off formulas; constants in configuration.
 - **Business purpose:** Correct results.
@@ -696,6 +766,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-058 — Calculator UI
+
 - **Priority:** P1 · **Milestone/Phase:** M8 / 6 · **Effort:** 2–4 days · **⚠ uncertain**
 - **Description:** Calculator interface (public and/or staff per REQ-025) with assumptions and disclaimers.
 - **Business purpose:** Deliver the Calculator module.
@@ -707,6 +778,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-059 — Calculator result to lead/quotation handoff
+
 - **Priority:** P2 · **Milestone/Phase:** M8 / 6 · **Effort:** 2–3 days · **⚠ uncertain**
 - **Description:** Allow results to create a lead or seed a quotation draft.
 - **Business purpose:** Reduce re-entry.
@@ -722,6 +794,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 ## Milestone 9 — WhatsApp integration (Phase 7)
 
 ### URJ-060 — WhatsApp click-to-chat
+
 - **Priority:** P1 · **Milestone/Phase:** M9 / 7 · **Effort:** 0.5–1 day
 - **Description:** `WhatsAppButton` (floating and inline) opening `wa.me` with a prefilled message; hidden if no number configured.
 - **Business purpose:** Low-friction contact channel.
@@ -733,6 +806,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-061 — WhatsApp Business API integration
+
 - **Priority:** P2 · **Milestone/Phase:** M9 / 7 · **Effort:** 5–10 days · **⚠ uncertain** (REQ-005)
 - **Description:** Backend adapter and webhook for approved WhatsApp Business functionality (scope defined by client).
 - **Business purpose:** Automated/logged conversations if required.
@@ -748,6 +822,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 ## Milestone 10 — Careers management (Phase 7)
 
 ### URJ-062 — Jobs and applications schema with public jobs API
+
 - **Priority:** P1 · **Milestone/Phase:** M10 / 7 · **Effort:** 2 days · **⚠ uncertain** (REQ-022)
 - **Description:** Migrations and APIs for `jobs`, `applications`; public read of open jobs.
 - **Business purpose:** Foundation for recruitment.
@@ -759,6 +834,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-063 — Careers page and application form with resume upload
+
 - **Priority:** P1 · **Milestone/Phase:** M10 / 7 · **Effort:** 3–4 days
 - **Description:** Public listing and application flow; secure upload; success state.
 - **Business purpose:** Receive candidate applications.
@@ -770,6 +846,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global + security checklist.
 
 ### URJ-064 — HR screens: jobs and applications management
+
 - **Priority:** P1 · **Milestone/Phase:** M10 / 7 · **Effort:** 3–4 days
 - **Description:** Staff UI/API to manage jobs and review applications, change status, add notes, download resumes securely.
 - **Business purpose:** Efficient recruitment handling.
@@ -785,6 +862,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 ## Milestone 11 — Testing, security and deployment (Phase 8)
 
 ### URJ-065 — End-to-end tests for critical journeys
+
 - **Priority:** P1 · **Milestone/Phase:** M11 / 8 · **Effort:** 3–5 days
 - **Description:** Automated browser tests: enquiry → lead; login/logout; lead → quotation → PDF; application upload; role restrictions.
 - **Business purpose:** Protect core business flows.
@@ -796,6 +874,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-066 — Security review and remediation
+
 - **Priority:** P0 · **Milestone/Phase:** M11 / 8 · **Effort:** 3–6 days · **⚠ uncertain** (findings-dependent)
 - **Description:** Execute Security §20 checks; fix findings; document residual risks.
 - **Business purpose:** Launch-gate assurance.
@@ -807,6 +886,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-067 — Backups, logging and monitoring
+
 - **Priority:** P0 · **Milestone/Phase:** M11 / 8 · **Effort:** 2–4 days · **⚠ uncertain** (hosting, REQ-016)
 - **Description:** Configure automated backups, restore drill, structured log shipping, uptime and error monitoring, alerts.
 - **Business purpose:** Recoverability and operational visibility.
@@ -818,6 +898,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-068 — Deployment pipeline and environments
+
 - **Priority:** P0 · **Milestone/Phase:** M11 / 8 · **Effort:** 3–5 days · **⚠ uncertain** (REQ-016)
 - **Description:** Staging and production deployment with migrations step, env/secret setup, TLS, domain, rollback procedure.
 - **Business purpose:** Reliable releases.
@@ -829,6 +910,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-069 — Performance and accessibility audit
+
 - **Priority:** P1 · **Milestone/Phase:** M11 / 8 · **Effort:** 2–3 days
 - **Description:** Measure and fix against NFR-01/02/03; bundle analysis; image optimisation; keyboard/screen-reader pass.
 - **Business purpose:** Meet quality targets.
@@ -840,6 +922,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-070 — Handover documentation and operations runbook
+
 - **Priority:** P1 · **Milestone/Phase:** M11 / 8 · **Effort:** 1.5–2.5 days
 - **Description:** Final README, admin guide, runbook (deploy, backup/restore, incident response, user offboarding), update all docs to as-built state.
 - **Business purpose:** Sustainable ownership.
@@ -851,6 +934,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 - **Definition of Done:** Global.
 
 ### URJ-073 — Dummy-data replacement and launch gate
+
 - **Priority:** P0 · **Milestone/Phase:** M11 / 8 · **Effort:** 2–4 days (plus client data entry time) · **⚠ uncertain**
 - **Description:** Replace every item in `DUMMY_DATA_REGISTER.md` with real data and add an automated check that blocks a production release while any dummy remains.
 - **Business purpose:** Guarantees that dummy content, prices, formulas and users never go live.
@@ -865,19 +949,19 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ## Summary table
 
-| Milestone | Tickets | P0 | P1 | P2 |
-|---|---|---|---|---|
-| M1 Project setup and tooling | URJ-001–005 | 4 | 1 | 0 |
-| M2 Requirements validation and UI foundation | URJ-006–013 | 7 | 1 | 0 |
-| M3 Public website | URJ-014–019, URJ-071 | 4 | 3 | 0 |
-| M4 Database and authentication | URJ-020–030 | 10 | 1 | 0 |
-| M5 Product catalogue and enquiries | URJ-031–039, URJ-072 | 7 | 2 | 1 |
-| M6 CRM | URJ-040–047 | 4 | 3 | 1 |
-| M7 Quotation management | URJ-048–055 | 6 | 1 | 1 |
-| M8 Calculator | URJ-056–059 | 1 | 2 | 1 |
-| M9 WhatsApp integration | URJ-060–061 | 0 | 1 | 1 |
-| M10 Careers management | URJ-062–064 | 0 | 3 | 0 |
-| M11 Testing, security and deployment | URJ-065–070, URJ-073 | 4 | 3 | 0 |
-| **Total** | URJ-001–073 | **47** | **21** | **5** |
+| Milestone                                    | Tickets              | P0     | P1     | P2    |
+| -------------------------------------------- | -------------------- | ------ | ------ | ----- |
+| M1 Project setup and tooling                 | URJ-001–005          | 4      | 1      | 0     |
+| M2 Requirements validation and UI foundation | URJ-006–013          | 7      | 1      | 0     |
+| M3 Public website                            | URJ-014–019, URJ-071 | 4      | 3      | 0     |
+| M4 Database and authentication               | URJ-020–030          | 10     | 1      | 0     |
+| M5 Product catalogue and enquiries           | URJ-031–039, URJ-072 | 7      | 2      | 1     |
+| M6 CRM                                       | URJ-040–047          | 4      | 3      | 1     |
+| M7 Quotation management                      | URJ-048–055          | 6      | 1      | 1     |
+| M8 Calculator                                | URJ-056–059          | 1      | 2      | 1     |
+| M9 WhatsApp integration                      | URJ-060–061          | 0      | 1      | 1     |
+| M10 Careers management                       | URJ-062–064          | 0      | 3      | 0     |
+| M11 Testing, security and deployment         | URJ-065–070, URJ-073 | 4      | 3      | 0     |
+| **Total**                                    | URJ-001–073          | **47** | **21** | **5** |
 
-*Counts computed from the ticket headers on the date of writing; re-count when tickets change.*
+_Counts computed from the ticket headers on the date of writing; re-count when tickets change._

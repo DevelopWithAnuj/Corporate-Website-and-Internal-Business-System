@@ -2,7 +2,7 @@
 
 Concise progress record. Do not copy other documents into it; link to them. Update after every meaningful milestone, with accurate status only (`docs/Rules.md` §14, §15).
 
-**Last updated:** 12 Dec 2026 (URJ-002 drafted; waiting for local run results)
+**Last updated:** 13 Dec 2026 (URJ-002 and URJ-003 implemented and locally verified; URJ-004 partially implemented)
 
 ## Current project phase
 
@@ -11,20 +11,26 @@ Phase 0 (client discovery) runs in parallel and does not block the build (dummy-
 
 ## Completed ticket IDs
 
-None formally completed yet. A ticket is Done only after review and merge (Rules §16), and no Git repository exists yet.
+None formally completed yet. A ticket is Done only after review and merge (Rules §16).
 
 ## Implemented, awaiting owner review
 
-| Ticket | State |
-|---|---|
-| URJ-001 Repository bootstrap and `Memory.md` | Implemented 12 Dec 2026. Verification below. Not reviewed or merged. |
-| URJ-002 Client scaffold | Files drafted, **unverified** until `npm install`, lint, format check, build and dev run are executed locally. |
+| Ticket                                       | State                                                                                                                            |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| URJ-001 Repository bootstrap and `Memory.md` | Implemented 12 Dec 2026. Repository and commit workflow established.                                                             |
+| URJ-002 Client scaffold                      | Implemented and locally verified 13 Dec 2026: dependencies restored, lint, format check and Vite build pass.                     |
+| URJ-003 Server scaffold                      | Implemented and locally verified 13 Dec 2026: app starts, health and ready endpoints respond, lint/tests/format pass.            |
+| URJ-004 Test tooling for client and server   | Partially implemented. Server uses Node's built-in test runner with 28 passing tests; client test tooling is not yet configured. |
 
 ## Current ticket and files
 
-**URJ-002 (in progress, working mode B: the owner runs the commands locally and pastes the output).** Drafted, **not verified**: `client/package.json` (scripts, no dependencies yet), `client/index.html`, `client/vite.config.js`, `client/eslint.config.js`, `client/.prettierrc.json`, `client/.prettierignore`, `client/src/main.jsx`, `client/src/App.jsx`, `client/src/styles/index.css`, `client/public/.gitkeep`. Dependencies are installed by the owner's `npm install` (versions come from the registry and the lockfile, not from us). Config syntax was written from knowledge of current tool versions and has not been run against the installed versions, so lint or build errors are possible.
+**URJ-002 is implemented.** `client/package.json` and `client/package-lock.json` contain React, Vite, Tailwind CSS, ESLint and Prettier dependencies. `client/src/main.jsx`, `client/src/App.jsx`, `client/src/styles/index.css`, `vite.config.js`, `eslint.config.js`, Prettier configuration and placeholder application are in place.
 
-**URJ-001** files created: `.gitignore`, `.editorconfig`, `.nvmrc` (`26`), `.env.example`, `README.md`, `docs/Memory.md`, `client/.gitkeep`, `server/.gitkeep`. Docs from the documentation phase already exist in `docs/` (8 files, including `DUMMY_DATA_REGISTER.md`).
+**URJ-003 is implemented.** The server now uses `server/src/app.js` for Express app construction and `server/src/server.js` for process startup. Configuration, middleware, routes and utilities are separated under `server/src/config/`, `server/src/middleware/`, `server/src/routes/` and `server/src/utils/`. Integration and unit tests are under `server/tests/`.
+
+**URJ-004 is in progress.** The server test suite uses `node --test`; no sample component test or client test runner is configured yet.
+
+**URJ-001** files and repository controls are established: `.gitignore`, `.editorconfig`, `.nvmrc` (`26`), `.env.example`, `README.md`, `docs/Memory.md`, client/server package roots and documentation. The documentation package remains in `docs/`.
 
 ## Important approved decisions
 
@@ -35,15 +41,15 @@ Implementation choice made in URJ-001 (not an owner decision): `.nvmrc` pins Nod
 
 ## Known bugs and blockers
 
-| # | Item | Affects |
-|---|---|---|
-| B-01 | No Git repository exists and no host is chosen, so URJ-001 cannot be reviewed or merged through a PR, and branch protection cannot be set up. | Ticket completion, URJ-005 |
-| B-02 | **Confirmed 12 Dec 2026:** the sandbox has no network. `npm view vite version` timed out (exit 124) and `curl https://registry.npmjs.org/vite` could not resolve the host (exit 6). `npm install` and registry version checks cannot run here. Either enable network access for the sandbox (settings) or run the tickets on a machine with network. | URJ-002 onward |
-| B-03 | Sandbox has Node v22.23.5; project pins 26. Tooling checks run here would use a different Node. | URJ-002 to URJ-004 |
-| B-04 | No Supabase development project yet (REQ-031). | URJ-020 and all of Phase 3 |
-| B-05 | SEO rendering strategy (Architecture §6.2) not approved. | URJ-012, URJ-019 |
+| #    | Item                                                                                                            | Affects                    |
+| ---- | --------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| B-01 | Git repository exists, but no remote/host review workflow or branch protection has been confirmed.              | Ticket completion, URJ-005 |
+| B-02 | **Resolved for local validation 13 Dec 2026:** packages were installed and registry access worked.              | URJ-002, URJ-003           |
+| B-03 | Toolchain validation was local; runtime use of the repository's pinned Node 26 is not yet separately confirmed. | URJ-002 to URJ-005         |
+| B-04 | No Supabase development project yet (REQ-031).                                                                  | URJ-020 and all of Phase 3 |
+| B-05 | SEO rendering strategy (Architecture §6.2) not approved.                                                        | URJ-012, URJ-019           |
 
-No code defects exist (no application code written yet).
+No defects are known in the verified client scaffold or server foundation.
 
 ## Pending client decisions
 
@@ -53,18 +59,30 @@ Content and brand: REQ-006 to REQ-010, REQ-014. Business rules: REQ-002, 003, 00
 
 ## Next recommended action
 
-**Finish URJ-002:** the owner runs the commands from the chat on a machine with network (Node 26, fallback 24), pastes the real output, and we fix any errors. Then URJ-003 (server scaffold). In parallel, the owner can start B-04 (create the Supabase dev project) and start collecting real content (URJ-006, URJ-007).
+**Next:** complete URJ-004 for both packages, then implement URJ-005 CI. In parallel, create the Supabase development project (URJ-020 prerequisite) and collect real content (URJ-006 and URJ-007). URJ-001 to URJ-003 remain awaiting formal review/merge confirmation.
 
 ## Latest verification and test results
 
 Run on 12 Dec 2026 in the sandbox (real output, not assumed):
 
-| Check | Result |
-|---|---|
-| `.gitignore` in a temporary Git repo: `.env`, `server/.env`, `client/.env`, `client/.env.local`, `server/.env.production`, `node_modules/`, `client/node_modules/`, `server/uploads/`, `client/dist/`, `server/logs/`, `backups/*.dump`, `*.pem` | All ignored (12 of 12) |
-| Files that must stay tracked: `.env.example`, `.nvmrc`, `.editorconfig`, `README.md`, `docs/PRD.md`, `client/.gitkeep`, `server/.gitkeep` | Not ignored (7 of 7) |
-| `git status` in the temporary repo after creating those secret and build files | Showed only `.editorconfig`, `.env.example`, `.gitignore`, `.nvmrc`, `README.md`, `client/`, `docs/`, `server/`; none of the secret files |
-| Secret-pattern scan of 15 files (private keys, JWT-like tokens, AWS keys, real-looking Supabase keys, Postgres URLs with passwords, long tokens, assigned secret values) | 0 real findings. 2 matches were a URL path in `docs/PRD.md` (false positive). |
-| `.env.example` contains only placeholders (`CHANGE_ME`, empty values, `example.com`, deliberately invalid phone `910000000000`) | Confirmed by the scan and by reading |
+| Check                                                                                                                                                                                                                                            | Result                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `.gitignore` in a temporary Git repo: `.env`, `server/.env`, `client/.env`, `client/.env.local`, `server/.env.production`, `node_modules/`, `client/node_modules/`, `server/uploads/`, `client/dist/`, `server/logs/`, `backups/*.dump`, `*.pem` | All ignored (12 of 12)                                                                                                                    |
+| Files that must stay tracked: `.env.example`, `.nvmrc`, `.editorconfig`, `README.md`, `docs/PRD.md`, `client/.gitkeep`, `server/.gitkeep`                                                                                                        | Not ignored (7 of 7)                                                                                                                      |
+| `git status` in the temporary repo after creating those secret and build files                                                                                                                                                                   | Showed only `.editorconfig`, `.env.example`, `.gitignore`, `.nvmrc`, `README.md`, `client/`, `docs/`, `server/`; none of the secret files |
+| Secret-pattern scan of 15 files (private keys, JWT-like tokens, AWS keys, real-looking Supabase keys, Postgres URLs with passwords, long tokens, assigned secret values)                                                                         | 0 real findings. 2 matches were a URL path in `docs/PRD.md` (false positive).                                                             |
+| `.env.example` contains only placeholders (`CHANGE_ME`, empty values, `example.com`, deliberately invalid phone `910000000000`)                                                                                                                  | Confirmed by the scan and by reading                                                                                                      |
 
-Not run: URJ-002 install/lint/format/build/dev (needs network; pending the owner's local run); unit tests; CI (URJ-005).
+**Run on 13 Dec 2026:**
+
+| Check                                   | Result                                                                                                            |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Client dependency and toolchain install | `npm ls --depth=0` passed after installing React, Vite, Tailwind, ESLint and Prettier dependencies.               |
+| Client format, lint and format check    | `npm run format`, `npm run lint` and `npm run format:check` passed.                                               |
+| Client production build                 | `npm run build` passed; Vite built 16 modules.                                                                    |
+| Server format, lint and format check    | `npm run format`, `npm run lint` and `npm run format:check` passed.                                               |
+| Server tests                            | `npm test` passed 28/28 tests.                                                                                    |
+| Server runtime                          | `npm start` served `/api/v1/health` and `/api/v1/ready` successfully; the process was stopped after verification. |
+| Secret protection                       | `server/.env` and `client/.env` are ignored and were not staged or committed.                                     |
+
+Not run: client component test tooling, CI (URJ-005), database integration (not yet in scope), and production deployment.
