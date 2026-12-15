@@ -47,7 +47,7 @@ Run commands are added here as the tickets that create them land. Until then the
 | Install server | `cd server && npm install` | URJ-003 |
 | Run server (http://127.0.0.1:4000) | `cd server && npm start` | URJ-003 |
 | Run server tests | `cd server && npm test` (coverage: `npm run test:coverage`) | URJ-004 |
-| CI | automatic on pull requests | URJ-005 |
+| CI | GitHub Actions on pull requests and pushes to `main` | URJ-005 |
 
 ### Environment variables
 
