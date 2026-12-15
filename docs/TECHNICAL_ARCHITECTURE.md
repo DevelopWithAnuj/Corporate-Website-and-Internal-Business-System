@@ -2,7 +2,7 @@
 
 **Project:** URJAVYA POWER PRIVATE LIMITED
 **Document:** 02 of 07 · `docs/TECHNICAL_ARCHITECTURE.md`
-**Status:** Draft v0.2 (13 Dec 2026) — Supabase database and auth confirmed; dummy-data build approved; Phase 1 client/server foundation implemented. Items marked **PENDING APPROVAL** still need sign-off.
+**Status:** Draft v0.3 (15 Dec 2026) — Supabase database and auth confirmed; Knex + `pg` selected and local connection verified; dummy-data build approved. Items marked **PENDING APPROVAL** still need sign-off.
 
 Status labels follow `PRD.md` §0 (Confirmed / Proposed / Pending / Blocked / Rejected). Terminology (Lead, Customer, Quotation, Job, Application, Staff app) is defined there.
 
@@ -17,7 +17,7 @@ Status labels follow `PRD.md` §0 (Confirmed / Proposed / Pending / Blocked / Re
 | Frontend and backend separated                                                                     | **Confirmed**                                                                                                        |
 | No Next.js, other frontend framework, other backend runtime, or TypeScript (unless approved later) | **Confirmed**                                                                                                        |
 | Database                                                                                           | **Confirmed (11 Dec 2026):** Supabase (hosted Postgres), used by the Express server only (§8)                        |
-| Data access library                                                                                | Proposed: `pg` + Knex against the Supabase pooled connection; final check in URJ-020                                 |
+| Data access library                                                                                | **Confirmed (15 Dec 2026):** Knex + `pg` in the Express server against Supabase Postgres                              |
 | Auth mechanism (§11)                                                                               | **Approved (11 Dec 2026):** Supabase Auth verifies credentials; Express issues an HttpOnly session cookie (Option D) |
 | Public-page SEO strategy (§6.2)                                                                    | **PENDING APPROVAL**                                                                                                 |
 | File storage provider (§12)                                                                        | **PENDING APPROVAL**                                                                                                 |
@@ -203,7 +203,9 @@ A pure client-rendered SPA exposes little content to non-JavaScript crawlers and
 
 **Outcome:** the owner chose Supabase, which is hosted PostgreSQL, so the relational/decimal/`JSONB` reasoning above applies. Supabase usage rules: (1) only the Express server connects to the database; (2) the Supabase Data API (auto-generated REST/GraphQL) is **disabled**; (3) RLS stays enabled on every table as a second barrier; (4) separate Supabase projects for development, staging and production; (5) the pooled connection string is used from the server only; (6) migrations live in `server/src/db/migrations/` and are applied with a privileged role, not by clicking in the dashboard.
 
-**Data access (Proposed, pending):** `pg` driver with **Knex.js** for query building and migrations. Rationale: SQL-transparent, JavaScript-native, no TypeScript requirement. Alternatives (Prisma, Sequelize, raw `pg` + `node-pg-migrate`) to be considered in URJ-020. Raw string-concatenated SQL is prohibited (`Rules.md`).
+**Data access (Confirmed, 15 Dec 2026):** **Knex.js** with the `pg` PostgreSQL driver for server-side queries and migrations. This keeps SQL visible while providing query building and migration tooling without requiring TypeScript. Raw string-concatenated SQL is prohibited (`Rules.md`).
+
+**Connection status:** Knex is initialized from the server-only `DATABASE_URL`; startup runs `SELECT 1` and does not listen if the check fails. Graceful shutdown closes the HTTP server and Knex pool. Owner-provided logs on 15 Dec 2026 show the database check succeeded, the server listened on `127.0.0.1:4000`, and `/api/v1/health` and `/api/v1/ready` returned HTTP 200. This is local runtime evidence, not proof of Supabase security hardening or migration readiness. The current `/ready` handler still reports `database: not_configured`, so it is not yet a database readiness check; URJ-021 remains open for that and the base migrations.
 
 ## 9. Proposed data model and entity relationships
 
@@ -416,7 +418,7 @@ Any library not in this list needs a documented purpose before adoption (`Rules.
 | --- | -------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | 1   | Database                                                                               | Done: Supabase (D-01)                                     |
 | 2   | Auth mechanism                                                                         | Done: Supabase Auth + Express session cookie (D-02, D-03) |
-| 3   | Data access: Knex + pg                                                                 | Proposed, confirmed in URJ-020                            |
+| 3   | Data access: Knex + pg                                                                 | Confirmed and connection locally verified (15 Dec 2026)  |
 | 4   | SEO rendering: Option B + A                                                            | Pending approval                                          |
 | 5   | File storage provider and PDF engine                                                   | Pending approval                                          |
 | 6   | Email provider (custom SMTP is required for production, REQ-017); hosting/CI (REQ-016) | Pending                                                   |

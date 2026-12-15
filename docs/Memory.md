@@ -2,7 +2,7 @@
 
 Concise progress record. Do not copy other documents into it; link to them. Update after every meaningful milestone, with accurate status only (`docs/Rules.md` §14, §15).
 
-**Last updated:** 13 Dec 2026 (URJ-002 and URJ-003 implemented and locally verified; URJ-004 partially implemented)
+**Last updated:** 15 Dec 2026 (Knex + `pg` connection locally verified; URJ-021 remains in progress)
 
 ## Current project phase
 
@@ -21,6 +21,8 @@ None formally completed yet. A ticket is Done only after review and merge (Rules
 | URJ-002 Client scaffold                      | Implemented and locally verified 13 Dec 2026: dependencies restored, lint, format check and Vite build pass.                     |
 | URJ-003 Server scaffold                      | Implemented and locally verified 13 Dec 2026: app starts, health and ready endpoints respond, lint/tests/format pass.            |
 | URJ-004 Test tooling for client and server   | Partially implemented. Server uses Node's built-in test runner with 28 passing tests; client test tooling is not yet configured. |
+| URJ-020 Supabase project setup                | Local Postgres connection verified; Supabase security-hardening checklist still needs dashboard evidence.                       |
+| URJ-021 Database access layer                 | Knex + `pg`, startup connection check, and graceful pool shutdown implemented; migrations and readiness check remain.            |
 
 ## Current ticket and files
 
@@ -29,6 +31,8 @@ None formally completed yet. A ticket is Done only after review and merge (Rules
 **URJ-003 is implemented.** The server now uses `server/src/app.js` for Express app construction and `server/src/server.js` for process startup. Configuration, middleware, routes and utilities are separated under `server/src/config/`, `server/src/middleware/`, `server/src/routes/` and `server/src/utils/`. Integration and unit tests are under `server/tests/`.
 
 **URJ-004 is in progress.** The server test suite uses `node --test`; no sample component test or client test runner is configured yet.
+
+**Database connection is implemented locally.** The Express server loads the server environment, Knex connects through `pg` using `DATABASE_URL`, startup runs `SELECT 1`, and graceful shutdown destroys the Knex pool. Owner-provided logs dated 15 Dec 2026 show `database connection verified`, server listening on `127.0.0.1:4000`, and HTTP 200 responses from `/api/v1/health` and `/api/v1/ready`. The `/ready` route still reports `database: not_configured`; it must be made database-aware before it can be treated as a readiness check.
 
 **URJ-001** files and repository controls are established: `.gitignore`, `.editorconfig`, `.nvmrc` (`26`), `.env.example`, `README.md`, `docs/Memory.md`, client/server package roots and documentation. The documentation package remains in `docs/`.
 
@@ -46,7 +50,7 @@ Implementation choice made in URJ-001 (not an owner decision): `.nvmrc` pins Nod
 | B-01 | Git repository exists, but no remote/host review workflow or branch protection has been confirmed.              | Ticket completion, URJ-005 |
 | B-02 | **Resolved for local validation 13 Dec 2026:** packages were installed and registry access worked.              | URJ-002, URJ-003           |
 | B-03 | Toolchain validation was local; runtime use of the repository's pinned Node 26 is not yet separately confirmed. | URJ-002 to URJ-005         |
-| B-04 | No Supabase development project yet (REQ-031).                                                                  | URJ-020 and all of Phase 3 |
+| B-04 | Supabase Postgres connection now succeeds locally; project ownership/plan/region and security-hardening evidence remain to be confirmed (REQ-031). | URJ-020 and Phase 3 |
 | B-05 | SEO rendering strategy (Architecture §6.2) not approved.                                                        | URJ-012, URJ-019           |
 
 No defects are known in the verified client scaffold or server foundation.
@@ -59,7 +63,7 @@ Content and brand: REQ-006 to REQ-010, REQ-014. Business rules: REQ-002, 003, 00
 
 ## Next recommended action
 
-**Next:** complete URJ-004 for both packages, then implement URJ-005 CI. In parallel, create the Supabase development project (URJ-020 prerequisite) and collect real content (URJ-006 and URJ-007). URJ-001 to URJ-003 remain awaiting formal review/merge confirmation.
+**Next:** complete URJ-004 for both packages, then implement URJ-005 CI. Continue URJ-020 security-hardening verification and URJ-021 database-aware readiness, migrations, and integration tests. Collect real content through URJ-006 and URJ-007. URJ-001 to URJ-003 remain awaiting formal review/merge confirmation.
 
 ## Latest verification and test results
 
@@ -84,5 +88,14 @@ Run on 12 Dec 2026 in the sandbox (real output, not assumed):
 | Server tests                            | `npm test` passed 28/28 tests.                                                                                    |
 | Server runtime                          | `npm start` served `/api/v1/health` and `/api/v1/ready` successfully; the process was stopped after verification. |
 | Secret protection                       | `server/.env` and `client/.env` are ignored and were not staged or committed.                                     |
+
+**Owner-provided runtime verification on 15 Dec 2026:**
+
+| Check | Result |
+|---|---|
+| Database startup probe | Log reports `database connection verified` after `SELECT 1`. |
+| Express startup | Log reports listening on `127.0.0.1:4000` in development. |
+| Health endpoint | `GET /api/v1/health` returned HTTP 200. |
+| Ready endpoint | `GET /api/v1/ready` returned HTTP 200; current handler still reports `database: not_configured`, so this does not verify database readiness. |
 
 Not run: client component test tooling, CI (URJ-005), database integration (not yet in scope), and production deployment.
