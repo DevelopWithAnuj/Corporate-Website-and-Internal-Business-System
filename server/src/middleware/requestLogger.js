@@ -1,4 +1,4 @@
-export function requestLogger(logger) {
+export function   requestLogger(logger) {
   return (req, res, next) => {
     const startedAt = process.hrtime.bigint();
     res.on('finish', () => {

@@ -4,7 +4,7 @@ import { createApp } from './app.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
-function main() {
+async function main() {
   loadEnvFile();
 
   let config;
@@ -18,8 +18,18 @@ function main() {
     throw error;
   }
 
+  const { default: db } = await import('./db/db.js');
   const logger = createLogger({ level: config.logLevel });
-  const app = createApp({ logger });
+  const app = createApp({ logger, db });
+
+  try {
+    await db.raw('SELECT 1');
+    logger.info('database connection verified');
+  } catch (error) {
+    logger.fatal({ err: error }, 'database connection check failed');
+    await db.destroy().catch(() => {});
+    process.exit(1);
+  }
 
   const server = app.listen(config.port, config.host, () => {
     logger.info(
@@ -29,20 +39,39 @@ function main() {
   });
 
   let shuttingDown = false;
-  const shutdown = (signal) => {
+  const shutdown = async (signal) => {
     if (shuttingDown) return;
     shuttingDown = true;
     logger.info({ signal }, 'shutting down');
-    server.close(() => process.exit(0));
-    server.closeIdleConnections();
-    setTimeout(() => {
+
+    const forceExitTimer = setTimeout(() => {
       logger.error('forced shutdown after timeout');
       process.exit(1);
-    }, SHUTDOWN_TIMEOUT_MS).unref();
+    }, SHUTDOWN_TIMEOUT_MS);
+    forceExitTimer.unref();
+    server.closeIdleConnections?.();
+
+    await new Promise((resolve) => {
+      server.close(() => resolve());
+    });
+
+    try {
+      await db.destroy();
+      logger.info('database pool closed');
+      clearTimeout(forceExitTimer);
+      process.exit(0);
+    } catch (error) {
+      logger.error({ err: error }, 'error closing database pool');
+      process.exit(1);
+    }
   };
 
-  process.on('SIGTERM', () => shutdown('SIGTERM'));
-  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => {
+    void shutdown('SIGTERM');
+  });
+  process.on('SIGINT', () => {
+    void shutdown('SIGINT');
+  });
   process.on('unhandledRejection', (reason) => {
     logger.fatal({ err: reason }, 'unhandled promise rejection');
     process.exit(1);
@@ -53,4 +82,4 @@ function main() {
   });
 }
 
-main();
+void main();

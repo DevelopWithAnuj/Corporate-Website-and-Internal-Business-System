@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import 'dotenv/config'
 
 const NODE_ENVS = ['development', 'test', 'production'];
 const LOG_LEVELS = [
@@ -112,3 +113,42 @@ export function parseConfig(env = process.env) {
     logLevel,
   });
 }
+
+function getDatabaseConfig(){
+  const { DATABASE_URL, DB_SSL} = process.env;
+
+  if (!DATABASE_URL || DATABASE_URL.trim() === ''){
+    throw new Error('Config Error: DATABASE_URL environment varibale missing or Empty')
+  }
+
+  try {
+    new URL(DATABASE_URL)
+  } catch (error) {
+    throw new Error('Config Error: DATABASE_URL is not a valid URL format')
+  }
+
+  let isSSLEnabled = false;
+  if(DB_SSL !== undefined && DB_SSL.trim() !== ''){
+    const normalizedSsl = DB_SSL.trim().toLowerCase()
+
+    if (normalizedSsl === 'true' || normalizedSsl === '1'){
+      isSSLEnabled = true
+    } else if (normalizedSsl === 'false' || normalizedSsl === '0'){
+      isSSLEnabled = false
+    } else {
+      throw new Error(
+        `Config Error: DB_SSL is value invalid ("${DB_SSL}"). Only "true" or "false" allowed.`,
+      );
+    }
+  }
+
+  return {
+    db: {
+      url: DATABASE_URL.trim(),
+      ssl: isSSLEnabled,
+    },
+  };
+}
+
+const config = getDatabaseConfig()
+export default config
