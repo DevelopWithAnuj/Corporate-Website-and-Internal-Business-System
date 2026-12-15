@@ -3,7 +3,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { ConfigError, loadEnvFile, parseConfig } from '../src/config/index.js';
+import {
+  ConfigError,
+  loadEnvFile,
+  parseConfig,
+} from '../../src/config/index.js';
 
 const valid = {
   NODE_ENV: 'development',

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { errorHandler } from '../src/middleware/errorHandler.js';
-import { NotFoundError, ValidationError } from '../src/utils/errors.js';
+import { errorHandler } from '../../src/middleware/errorHandler.js';
+import { NotFoundError, ValidationError } from '../../src/utils/errors.js';
 
 const run = (err, { headersSent = false } = {}) => {
   const logs = [];
