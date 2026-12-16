@@ -79,6 +79,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-005 — Continuous integration pipeline
 
+- **Implementation status (15 Dec 2026):** Workflow added at `.github/workflows/ci.yml`. Frozen installs, lint, formatting, tests, builds, and high/critical dependency audits pass locally for both packages. Gitleaks secret scanning is configured. Hosted passing/failing run evidence and required branch-protection checks remain pending.
 - **Priority:** P1 · **Milestone/Phase:** M1 / 1 · **Effort:** 0.5–1.5 days · **⚠ uncertain** (depends on Git host, REQ-016)
 - **Description:** CI runs install (frozen lockfile), lint, tests, build for both packages and a dependency audit on every PR.
 - **Business purpose:** Prevent regressions and enforce rules automatically.
