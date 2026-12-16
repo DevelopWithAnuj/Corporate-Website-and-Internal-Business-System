@@ -284,7 +284,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-020 — Supabase project setup, hardening and decision record
 
-- **Implementation status (15 Dec 2026):** Supabase Postgres connectivity from the local Express server is verified. Supabase security-hardening settings and the remaining checklist still require dashboard evidence.
+- **Implementation status (16 Dec 2026):** Supabase Postgres connectivity from the local Express server is verified, and README setup guidance merged in PR #6. Supabase security-hardening settings and the remaining checklist still require dashboard evidence.
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 1.5–2.5 days · **⚠ uncertain** (project ownership, plan, region: REQ-031)
 - **Description:** Create the development Supabase project, apply the Security §21.1 configuration, and record the stack decision (Supabase DB + Auth, Knex/pg) in the architecture doc.
 - **Business purpose:** Safe, reproducible foundation for data and authentication.
@@ -297,7 +297,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-021 — Database access layer and base migrations
 
-- **Implementation status (15 Dec 2026):** Knex + `pg` connection setup, startup `SELECT 1`, and graceful pool shutdown are implemented; owner-provided runtime logs show a successful local connection. Base migrations, database-aware `/ready`, and the required integration/lifecycle tests remain outstanding.
+- **Implementation status (16 Dec 2026):** Knex + `pg` connection setup, startup `SELECT 1`, graceful pool shutdown, and README setup guidance (PR #6) are implemented. Owner-provided runtime logs show a successful local connection. Base migrations, database-aware `/ready`, and required integration/lifecycle tests remain outstanding.
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 2–3 days
 - **Description:** Connection pooling to Supabase Postgres, migration tooling, readiness check, base tables: `profiles`, `sessions`, `audit_logs`, `files`.
 - **Business purpose:** Persistence foundation for auth and later modules.

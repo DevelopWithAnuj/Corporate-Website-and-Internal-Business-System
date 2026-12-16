@@ -2,7 +2,7 @@
 
 Concise progress record. Do not copy other documents into it; link to them. Update after every meaningful milestone, with accurate status only (`docs/Rules.md` §14, §15).
 
-**Last updated:** 16 Dec 2026 (URJ-005 failure-path and branch-protection acceptance verified)
+**Last updated:** 16 Dec 2026 (README setup update merged; URJ-005 acceptance verified)
 
 ## Current project phase
 
@@ -20,8 +20,8 @@ URJ-004 and URJ-005 are Done after review and merge (Rules §16).
 | URJ-001 Repository bootstrap and `Memory.md` | Implemented 12 Dec 2026. Repository and commit workflow established.                                                             |
 | URJ-002 Client scaffold                      | Implemented and locally verified 13 Dec 2026: dependencies restored, lint, format check and Vite build pass.                     |
 | URJ-003 Server scaffold                      | Implemented and locally verified 13 Dec 2026: app starts, health and ready endpoints respond, lint/tests/format pass.            |
-| URJ-020 Supabase project setup                | Local Postgres connection verified; Supabase security-hardening checklist still needs dashboard evidence.                       |
-| URJ-021 Database access layer                 | Knex + `pg`, startup connection check, and graceful pool shutdown implemented; migrations and readiness check remain.            |
+| URJ-020 Supabase project setup                | Local Postgres connection verified and README setup guidance merged in PR #6; Supabase security-hardening checklist still needs dashboard evidence. |
+| URJ-021 Database access layer                 | Knex + `pg`, startup connection check, graceful pool shutdown, and README setup guidance implemented; migrations and database-aware readiness remain. |
 
 ## Current ticket and files
 
@@ -33,7 +33,7 @@ URJ-004 and URJ-005 are Done after review and merge (Rules §16).
 
 **URJ-005 workflow is implemented and accepted.** `.github/workflows/ci.yml` runs on pull requests and pushes to `main`, installing locked dependencies and running lint, format, tests, builds, high/critical audits, and Gitleaks. Commit `fc97915` isolates server test database settings. PR #3 merged to `main`; its `verify` and `secret scan` checks passed, and the post-merge `main` workflow passed. The active `main` ruleset requires PRs and both checks, blocks force-pushes/deletion, and has no bypass actors. The intentional failing-test demo in PR #4 produced a failed `verify`, passing `secret scan`, and a disabled merge button; PR #4 was closed without merging and its temporary branch deleted.
 
-**Database connection is implemented locally.** The Express server loads the server environment, Knex connects through `pg` using `DATABASE_URL`, startup runs `SELECT 1`, and graceful shutdown destroys the Knex pool. Owner-provided logs dated 15 Dec 2026 show `database connection verified`, server listening on `127.0.0.1:4000`, and HTTP 200 responses from `/api/v1/health` and `/api/v1/ready`. The `/ready` route still reports `database: not_configured`; it must be made database-aware before it can be treated as a readiness check.
+**Database connection and setup documentation are implemented locally.** The Express server loads the server environment, Knex connects through `pg` using `DATABASE_URL`, startup runs `SELECT 1`, and graceful shutdown destroys the Knex pool. Owner-provided logs dated 15 Dec 2026 show `database connection verified`, server listening on `127.0.0.1:4000`, and HTTP 200 responses from `/api/v1/health` and `/api/v1/ready`. README setup guidance for the server-only database URL, `DB_SSL`, and startup requirements merged in PR #6. The `/ready` route still reports `database: not_configured`; it must be made database-aware before it can be treated as a readiness check.
 
 **URJ-001** files and repository controls are established: `.gitignore`, `.editorconfig`, `.nvmrc` (`26`), `.env.example`, `README.md`, `docs/Memory.md`, client/server package roots and documentation. The documentation package remains in `docs/`.
 
@@ -113,4 +113,4 @@ Run on 12 Dec 2026 in the sandbox (real output, not assumed):
 | Client | `npm ci`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build`, and `npm audit --audit-level=high` passed; 0 vulnerabilities. |
 | Server | `npm ci`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build`, and `npm audit --audit-level=high` passed; 28 tests, 0 vulnerabilities. |
 
-Hosted workflow on URJ-005 PR #3 (16 Dec 2026): `verify` and `secret scan` passed; the post-merge `main` workflow also passed. Intentional failure demo PR #4: `verify` failed, `secret scan` passed, and GitHub disabled merging because a required check failed. The demo PR was closed without merging and its branch deleted. Not run: database integration (not yet in scope) and production deployment.
+Hosted workflow on URJ-005 PR #3 (16 Dec 2026): `verify` and `secret scan` passed; the post-merge `main` workflow also passed. Intentional failure demo PR #4: `verify` failed, `secret scan` passed, and GitHub disabled merging because a required check failed. The demo PR was closed without merging and its branch deleted. Owner-run `npm --prefix server test` on 16 Dec 2026 passed 28/28 tests. README setup guidance merged in PR #6. Not run: database integration (not yet in scope) and production deployment.
