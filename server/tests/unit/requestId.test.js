@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { requestId } from '../src/middleware/requestId.js';
+import { requestId } from '../../src/middleware/requestId.js';
 
 const run = (incoming) => {
   const headers = {};

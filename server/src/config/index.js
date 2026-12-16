@@ -123,7 +123,7 @@ function getDatabaseConfig(){
 
   try {
     new URL(DATABASE_URL)
-  } catch (error) {
+  } catch {
     throw new Error('Config Error: DATABASE_URL is not a valid URL format')
   }
 

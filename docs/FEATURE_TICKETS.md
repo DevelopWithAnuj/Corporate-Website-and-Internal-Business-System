@@ -66,7 +66,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-004 — Test tooling for client and server
 
-- **Implementation status (13 Dec 2026):** Partially implemented. Server uses Node's built-in test runner and has 28 passing tests; client Vitest/React Testing Library setup and sample component test remain.
+- **Implementation status (15 Dec 2026):** Test tooling implemented and locally verified. Client uses Vitest/React Testing Library with a sample component test and coverage reporting. Server uses Node's built-in test runner with Supertest API integration tests, separate unit/integration folders, and coverage reporting; all 28 server tests pass.
 - **Priority:** P0 · **Milestone/Phase:** M1 / 1 · **Effort:** 1 day
 - **Description:** Configure Vitest + React Testing Library (client), a test runner + supertest (server), coverage reporting, and an example test in each.
 - **Business purpose:** Makes "required tests" enforceable for all tickets.
