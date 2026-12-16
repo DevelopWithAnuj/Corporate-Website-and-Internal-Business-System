@@ -62,7 +62,7 @@ Phase 2 (front-end only) and Phase 3 (backend) can run concurrently with two dev
 
 ## Phase 1 — Architecture, repository setup and development foundation
 
-**Implementation status (16 Dec 2026):** URJ-001 through URJ-004 are implemented and locally verified. The URJ-005 workflow has run on GitHub; its secret scan passed, while server tests failed because CI lacked isolated database test variables. A test preload has been added locally; the rerun and required branch-protection checks remain outstanding.
+**Implementation status (16 Dec 2026):** URJ-001 through URJ-005 are implemented; URJ-004 and URJ-005 are merged to `main`. URJ-005's green PR and post-merge checks passed, and its intentional-failure PR was blocked by the active required-check ruleset, then closed without merging.
 
 - **Objective:** A working, tested, linted skeleton of the approved stack with CI.
 - **Scope:** Repository, client/server scaffolds, config, health, error handling, tests, CI.
