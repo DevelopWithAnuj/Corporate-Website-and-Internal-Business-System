@@ -2,7 +2,7 @@
 
 Corporate website plus internal tools (CRM, quotations, calculator, staff dashboard) for URJAVYA POWER PRIVATE LIMITED.
 
-**Status:** Phase 1 (foundation). The documentation package is complete; implementation is starting ticket by ticket. See `docs/Memory.md` for the live progress record.
+**Status:** Phase 1 foundation, with local Supabase Postgres connectivity verified. Implementation continues ticket by ticket; see `docs/Memory.md` for the live progress record.
 
 > The whole site is first built with **dummy data**. Real data replaces it before launch. Nothing in this repository is real company information until the launch gate (URJ-073) passes. See `docs/DUMMY_DATA_REGISTER.md`.
 
@@ -31,12 +31,12 @@ Not used: Next.js, other frameworks or runtimes, TypeScript (unless approved lat
 ## Prerequisites
 
 - Node.js version from `.nvmrc` (currently **26**, an LTS release line). Use `nvm use` or an equivalent.
-- A Supabase development project (required from ticket URJ-020 onward; owner to provide, REQ-031).
+- A Supabase development project and server-only Postgres connection string. Local connectivity is verified; project hardening remains in URJ-020.
 - Git.
 
 ## Setup
 
-Run commands are added here as the tickets that create them land. Until then there is nothing to install or start.
+Install dependencies and configure the server before starting it. The server requires a working Supabase Postgres connection in `server/.env`; it runs `SELECT 1` before listening and exits if the database is unreachable.
 
 | Task | Command | Available from |
 |---|---|---|
@@ -45,7 +45,7 @@ Run commands are added here as the tickets that create them land. Until then the
 | Test client | `cd client && npm test` (coverage: `npm run test:coverage`) | URJ-004 |
 | Lint, format check, build client | `cd client && npm run lint`, `npm run format:check`, `npm run build` | URJ-002 |
 | Install server | `cd server && npm install` | URJ-003 |
-| Run server (http://127.0.0.1:4000) | `cd server && npm start` | URJ-003 |
+| Run server (http://127.0.0.1:4000) | `cd server && npm run dev` (watch) or `cd server && npm start` | URJ-021 (requires database) |
 | Run server tests | `cd server && npm test` (coverage: `npm run test:coverage`) | URJ-004 |
 | CI | GitHub Actions on pull requests and pushes to `main` | URJ-005 |
 
@@ -55,6 +55,9 @@ Run commands are added here as the tickets that create them land. Until then the
 2. Copy the `CLIENT` block to `client/.env`.
 3. Replace every `CHANGE_ME` with your own value. Never commit `.env` files.
 4. `VITE_*` variables reach every browser, so never put a secret in them.
+5. Set `DATABASE_URL` to the Supabase Postgres connection string and `DB_SSL` to the required TLS setting. Keep the database URL only in `server/.env`; it is not the same as `SUPABASE_URL` or a Supabase API key.
+
+The database access layer uses Knex with the `pg` driver. The current startup check verifies connectivity, but `/api/v1/ready` still needs its database readiness check and URJ-021 migrations/base tables are not complete.
 
 ## Documentation
 
