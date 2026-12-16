@@ -66,7 +66,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-004 — Test tooling for client and server
 
-- **Implementation status (15 Dec 2026):** Test tooling implemented and locally verified. Client uses Vitest/React Testing Library with a sample component test and coverage reporting. Server uses Node's built-in test runner with Supertest API integration tests, separate unit/integration folders, and coverage reporting; all 28 server tests pass.
+- **Implementation status (16 Dec 2026):** Complete and merged to `main` in PR #2. Client uses Vitest/React Testing Library; server uses Node's built-in test runner with Supertest, separated unit/integration folders, and coverage reporting. All 28 server tests pass.
 - **Priority:** P0 · **Milestone/Phase:** M1 / 1 · **Effort:** 1 day
 - **Description:** Configure Vitest + React Testing Library (client), a test runner + supertest (server), coverage reporting, and an example test in each.
 - **Business purpose:** Makes "required tests" enforceable for all tickets.
@@ -79,14 +79,14 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-005 — Continuous integration pipeline
 
-- **Implementation status (15 Dec 2026):** Workflow added at `.github/workflows/ci.yml`. Frozen installs, lint, formatting, tests, builds, and high/critical dependency audits pass locally for both packages. Gitleaks secret scanning is configured. Hosted passing/failing run evidence and required branch-protection checks remain pending.
+- **Implementation status (16 Dec 2026):** Complete and merged to `main` in PR #3. Client/server frozen installs, lint, formatting, tests, builds, audits, Gitleaks, and post-merge CI pass. The active `main` ruleset requires PRs and `verify` plus `secret scan`, with no bypass actors and force-push/deletion blocked. Acceptance demonstrated in PR #4: the intentional server test failed `verify`, `secret scan` passed, and GitHub disabled merging. PR #4 was closed without merging and its temporary branch deleted.
 - **Priority:** P1 · **Milestone/Phase:** M1 / 1 · **Effort:** 0.5–1.5 days · **⚠ uncertain** (depends on Git host, REQ-016)
 - **Description:** CI runs install (frozen lockfile), lint, tests, build for both packages and a dependency audit on every PR.
 - **Business purpose:** Prevent regressions and enforce rules automatically.
 - **Prerequisites:** URJ-004; repository host chosen.
 - **Files/modules:** `.github/workflows/ci.yml` (or equivalent for the chosen host).
 - **Implementation requirements:** Cache dependencies; run on PR and `main`; fail on lint/test/build errors; audit step reports and fails on high/critical per policy; secret scanning step.
-- **Acceptance criteria:** A PR with a failing test is blocked; a green PR passes; pipeline run link recorded.
+- **Acceptance criteria:** Met. Green PR #3 and post-merge `main` runs pass. Deliberately failing PR #4 was blocked by the required check. Evidence: [PR #3](https://github.com/DevelopWithAnuj/Corporate-Website-and-Internal-Business-System/pull/3), [PR #4](https://github.com/DevelopWithAnuj/Corporate-Website-and-Internal-Business-System/pull/4), [failure workflow run](https://github.com/DevelopWithAnuj/Corporate-Website-and-Internal-Business-System/actions/runs/49726308119).
 - **Required tests:** Demonstrate one failing and one passing run.
 - **Definition of Done:** Global.
 

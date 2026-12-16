@@ -2,7 +2,7 @@
 
 Concise progress record. Do not copy other documents into it; link to them. Update after every meaningful milestone, with accurate status only (`docs/Rules.md` §14, §15).
 
-**Last updated:** 16 Dec 2026 (URJ-005 hosted CI failure traced to missing isolated test DB configuration)
+**Last updated:** 16 Dec 2026 (URJ-005 failure-path and branch-protection acceptance verified)
 
 ## Current project phase
 
@@ -11,7 +11,7 @@ Phase 0 (client discovery) runs in parallel and does not block the build (dummy-
 
 ## Completed ticket IDs
 
-None formally completed yet. A ticket is Done only after review and merge (Rules §16).
+URJ-004 and URJ-005 are Done after review and merge (Rules §16).
 
 ## Implemented, awaiting owner review
 
@@ -20,8 +20,6 @@ None formally completed yet. A ticket is Done only after review and merge (Rules
 | URJ-001 Repository bootstrap and `Memory.md` | Implemented 12 Dec 2026. Repository and commit workflow established.                                                             |
 | URJ-002 Client scaffold                      | Implemented and locally verified 13 Dec 2026: dependencies restored, lint, format check and Vite build pass.                     |
 | URJ-003 Server scaffold                      | Implemented and locally verified 13 Dec 2026: app starts, health and ready endpoints respond, lint/tests/format pass.            |
-| URJ-004 Test tooling for client and server   | Implemented and locally verified: client component test/coverage pass; server Supertest integration/unit tests pass 28/28 and coverage reporting works. Awaiting review and merge. |
-| URJ-005 Continuous integration pipeline      | Workflow runs on PRs. Secret scan passed; server test job failed because config tests depended on local DATABASE_URL. Test preloading now provides a dummy URL; awaiting updated hosted run. |
 | URJ-020 Supabase project setup                | Local Postgres connection verified; Supabase security-hardening checklist still needs dashboard evidence.                       |
 | URJ-021 Database access layer                 | Knex + `pg`, startup connection check, and graceful pool shutdown implemented; migrations and readiness check remain.            |
 
@@ -33,7 +31,7 @@ None formally completed yet. A ticket is Done only after review and merge (Rules
 
 **URJ-004 test tooling is implemented and locally verified.** Client `npm test` runs the sample React component test with Vitest and React Testing Library; `npm run test:coverage` produces a V8 report. Server uses Node's built-in test runner with Supertest for API integration tests; tests are separated under `server/tests/unit/` and `server/tests/integration/`. `npm test` passes 28 tests and `npm run test:coverage` produces a native V8 coverage report.
 
-**URJ-005 workflow is implemented.** `.github/workflows/ci.yml` runs on pull requests and pushes to `main`. It uses `npm ci` for both packages, runs lint/format/tests/build/audit, and performs a separate Gitleaks scan. `server npm run build` checks the entry point's JavaScript syntax. The first hosted run passed the secret scan and failed during server tests because importing server config required `DATABASE_URL`; test setup now supplies a fake local-only value before imports. Branch protection does not yet require the workflow checks.
+**URJ-005 workflow is implemented and accepted.** `.github/workflows/ci.yml` runs on pull requests and pushes to `main`, installing locked dependencies and running lint, format, tests, builds, high/critical audits, and Gitleaks. Commit `fc97915` isolates server test database settings. PR #3 merged to `main`; its `verify` and `secret scan` checks passed, and the post-merge `main` workflow passed. The active `main` ruleset requires PRs and both checks, blocks force-pushes/deletion, and has no bypass actors. The intentional failing-test demo in PR #4 produced a failed `verify`, passing `secret scan`, and a disabled merge button; PR #4 was closed without merging and its temporary branch deleted.
 
 **Database connection is implemented locally.** The Express server loads the server environment, Knex connects through `pg` using `DATABASE_URL`, startup runs `SELECT 1`, and graceful shutdown destroys the Knex pool. Owner-provided logs dated 15 Dec 2026 show `database connection verified`, server listening on `127.0.0.1:4000`, and HTTP 200 responses from `/api/v1/health` and `/api/v1/ready`. The `/ready` route still reports `database: not_configured`; it must be made database-aware before it can be treated as a readiness check.
 
@@ -50,7 +48,6 @@ Implementation choice made in URJ-001 (not an owner decision): `.nvmrc` pins Nod
 
 | #    | Item                                                                                                            | Affects                    |
 | ---- | --------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| B-01 | GitHub remote is confirmed, but the first hosted CI run and branch protection requiring `CI / verify` and `CI / secret scan` have not been confirmed. | URJ-005 |
 | B-02 | **Resolved for local validation 13 Dec 2026:** packages were installed and registry access worked.              | URJ-002, URJ-003           |
 | B-03 | Toolchain validation was local; runtime use of the repository's pinned Node 26 is not yet separately confirmed. | URJ-002 to URJ-005         |
 | B-04 | Supabase Postgres connection now succeeds locally; project ownership/plan/region and security-hardening evidence remain to be confirmed (REQ-031). | URJ-020 and Phase 3 |
@@ -66,7 +63,7 @@ Content and brand: REQ-006 to REQ-010, REQ-014. Business rules: REQ-002, 003, 00
 
 ## Next recommended action
 
-**Next:** push the isolated server test-environment fix to the URJ-005 PR and confirm the hosted workflow passes; verify a deliberately failing run, then configure `CI / verify` and `CI / secret scan` as required branch-protection checks. Open/review the URJ-004 PR. Continue URJ-020 security-hardening verification and URJ-021 database-aware readiness, migrations, and integration tests. Collect real content through URJ-006 and URJ-007. URJ-001 to URJ-004 remain awaiting formal review and merge confirmation.
+**Next:** URJ-006 client discovery and blocker resolution is the top P0 priority. Continue URJ-020 Supabase security-hardening verification and URJ-021 database-aware readiness, migrations, and integration tests. Collect real content through URJ-007. URJ-004 and URJ-005 are merged and complete.
 
 ## Latest verification and test results
 
@@ -116,4 +113,4 @@ Run on 12 Dec 2026 in the sandbox (real output, not assumed):
 | Client | `npm ci`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build`, and `npm audit --audit-level=high` passed; 0 vulnerabilities. |
 | Server | `npm ci`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build`, and `npm audit --audit-level=high` passed; 28 tests, 0 vulnerabilities. |
 
-Hosted workflow run on 16 Dec 2026: Gitleaks secret scan passed; verify job passed client install/lint/format/tests/build/audit and server install/lint/format, then failed on server config tests due to missing CI `DATABASE_URL`. Fix not yet pushed. Not run: deliberate failing hosted run, required branch-protection setup, database integration (not yet in scope), and production deployment.
+Hosted workflow on URJ-005 PR #3 (16 Dec 2026): `verify` and `secret scan` passed; the post-merge `main` workflow also passed. Intentional failure demo PR #4: `verify` failed, `secret scan` passed, and GitHub disabled merging because a required check failed. The demo PR was closed without merging and its branch deleted. Not run: database integration (not yet in scope) and production deployment.
