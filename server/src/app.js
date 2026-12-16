@@ -10,13 +10,13 @@ import { errorHandler } from './middleware/errorHandler.js';
  * Security middleware (helmet, CORS, CSRF, rate limits) arrives in URJ-022.
  */
 export function createApp({ logger, routes = defaultRoutes } = {}) {
-  if(!logger){
-    throw new Error('ceateApp requires a logger instance')
+  if (!logger) {
+    throw new Error('ceateApp requires a logger instance');
   }
   const app = express();
   app.disable('x-powered-by');
 
-  app.set('trust proxy', 1)
+  app.set('trust proxy', 1);
 
   app.use(requestId);
   app.use(requestLogger(logger));
