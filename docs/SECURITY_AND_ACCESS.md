@@ -273,6 +273,24 @@ Checks marked **(docs)** were confirmed against Supabase's published documentati
 | S8 | Separate Supabase project and keys per environment; dashboard access limited to named people with MFA; offboarding checklist. | **(design)** |
 | S9 | Availability: Supabase outage blocks new logins (existing Express sessions keep working until expiry). Use a paid plan for production; confirm backup/PITR features and retention. | **(to verify)** plan details |
 
+#### URJ-020 evidence record
+
+Dashboard evidence is required before URJ-020 can be marked Done. A screenshot or exported dashboard record must show the project and setting; it must not expose account passwords, secret keys, database passwords or recovery codes.
+
+| Item | Required evidence | Status |
+|---|---|---|
+| Project owner and project names | Named owner and separate development/staging/production projects | **Partially confirmed 17 Dec 2026:** dashboard organization is `DevelopWithAnuj's Org` (developer); `URJAVYA POWER PRIVATE LIMITED` is the client and business owner. The project `Corporate-Website-and-Internal-Business-System` is shown as production. The owner said ownership will be handed to the client before production. Separate development/staging projects remain unconfirmed. |
+| Plan and region | Dashboard plan and project region | **Confirmed 17 Dec 2026:** current Free plan; region West EU (Ireland), `eu-west-1`. The owner said production will use Pro, but it is planned and not purchased yet. |
+| Backup / PITR | Enabled feature and retention period | **Confirmed 17 Dec 2026:** dashboard shows `No backups`. The owner said backups are not applicable for now because dummy data is used. Production backup/PITR retention remains Pending. |
+| Public sign-ups | Auth setting showing sign-ups disabled | **Owner answer recorded; live evidence Pending:** the form says no public account creation and that staff/admin account creation/sign-up is disabled. The exact live Auth setting and account-creation flow remain to be evidenced. |
+| Data API | API setting showing the Data API disabled | **Owner answer recorded; live evidence Pending:** the form says the Data API is disabled, but the live dashboard setting has not been supplied. |
+| Key types | Project key screen showing `sb_publishable_…` and `sb_secret_…` keys | **Local configuration confirmed; live evidence Pending:** local `server/.env` validation passed for both required prefixes. The secret key is server-only. A redacted project key-page screenshot remains required. |
+| SMTP | Auth SMTP setting and sender domain | **Owner answer recorded; live evidence Pending:** the form records Mailtrap sandbox host `sandbox.smtp.mailtrap.io`. Sender domain, live Supabase SMTP setting, and server-side configuration remain to be evidenced. |
+| Redirect URLs | Exact allow-list entries | **Partially confirmed:** the form confirms local redirect `http://localhost:5173/auth/callback`. Production redirect `https://urppl.in/auth/callback` is not confirmed. Live dashboard evidence remains Pending. |
+| Dashboard access | Named members and MFA status | **Owner answer recorded; live evidence Pending:** the form says two named members have access and both have MFA enabled. A redacted dashboard member/MFA record remains required. |
+
+Evidence source: a project overview screenshot supplied 17 Dec 2026 and the owner's answers. The project overview shows the project, current plan, region and backup status. The owner's answers record the decisions, but the remaining live security settings are not proven until redacted dashboard records are supplied.
+
 ### 21.2 Integration risks (Supabase ↔ Express)
 
 | # | Risk | Control |

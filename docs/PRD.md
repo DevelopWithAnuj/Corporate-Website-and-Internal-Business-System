@@ -378,7 +378,7 @@ Client-supplied: brand assets, company details, content, product data, calculato
 | REQ-028 | Required quotation PDF layout and branding? | PDF design | Pending | Client |
 | REQ-029 | Who updates public content (About, products, awards) after launch — developers or staff via admin screens? | Admin scope, CMS need | Pending | Client |
 | REQ-030 | Does the client have authorised access or screenshots of the reference CRM for pattern guidance? | CRM design inputs | Pending | Client |
-| REQ-031 | Who owns the Supabase organisation and projects (dev, staging, production), on which plan and in which region? What backup retention does that plan give? | Cost, data location, recovery | Pending | Owner/Client |
+| REQ-031 | Who owns the Supabase organisation and projects (dev, staging, production), on which plan and in which region? What backup retention does that plan give? | Cost, data location, recovery | **Partially resolved 17 Dec 2026:** dashboard organization is `DevelopWithAnuj's Org` (developer); `URJAVYA POWER PRIVATE LIMITED` is the client and business owner. Project `Corporate-Website-and-Internal-Business-System` is shown as production. Current plan is Free, region West EU (Ireland) (`eu-west-1`), and the dashboard shows no backups. The owner said ownership will be handed to the client before production and that Pro is planned but not purchased. Separate dev/staging projects and production backup/PITR retention remain Pending. | Owner/Client |
 | REQ-032 | For each dummy item in `DUMMY_DATA_REGISTER.md`, who supplies the real data and by when? | Launch gate (URJ-073) | Pending | Client |
 
 ---

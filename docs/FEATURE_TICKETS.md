@@ -285,7 +285,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-020 — Supabase project setup, hardening and decision record
 
-- **Implementation status (16 Dec 2026):** Supabase Postgres connectivity from the local Express server is verified, and README setup guidance merged in PR #6. Supabase security-hardening settings and the remaining checklist still require dashboard evidence.
+- **Implementation status (17 Dec 2026):** Supabase Postgres connectivity is verified. Server-side Supabase configuration validation and a client-build secret scan are implemented. Screenshot evidence confirms dashboard organization `DevelopWithAnuj's Org` (developer), client/business owner `URJAVYA POWER PRIVATE LIMITED`, project `Corporate-Website-and-Internal-Business-System`, current Free plan, West EU (Ireland) (`eu-west-1`) region, and `No backups`. The owner supplied answers for planned ownership handover, Pro as the intended future plan, Mailtrap sandbox SMTP, local redirect `http://localhost:5173/auth/callback`, sign-ups, Data API, key types, and MFA. Live dashboard evidence for the remaining Security §21 settings, separate dev/staging projects, exact future paid plan, and production backup/PITR remains Pending; this ticket is not Done.
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 1.5–2.5 days · **⚠ uncertain** (project ownership, plan, region: REQ-031)
 - **Description:** Create the development Supabase project, apply the Security §21.1 configuration, and record the stack decision (Supabase DB + Auth, Knex/pg) in the architecture doc.
 - **Business purpose:** Safe, reproducible foundation for data and authentication.
