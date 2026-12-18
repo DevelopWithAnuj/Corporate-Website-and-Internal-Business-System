@@ -2,7 +2,7 @@
 
 Concise progress record. Do not copy other documents into it; link to them. Update after every meaningful milestone, with accurate status only (`docs/Rules.md` §14, §15).
 
-**Last updated:** 16 Dec 2026 (README setup update merged; URJ-005 acceptance verified)
+**Last updated:** 16 Dec 2026 (URJ-006 client questionnaire prepared; reference-company relationship clarified)
 
 ## Current project phase
 
@@ -39,7 +39,7 @@ URJ-004 and URJ-005 are Done after review and merge (Rules §16).
 
 ## Important approved decisions
 
-Full list with dates: `docs/PRD.md` §19 (D-01 to D-09). In short: Supabase Postgres and Supabase Auth; Express-issued HttpOnly per-device session cookie, no Supabase token in the browser; staff email and password only; sign-ups off, Data API off, RLS on; site and `/api` on one domain; MFA is P2; build with dummy data first and replace before launch.
+Full list with dates: `docs/PRD.md` §19 (D-01 to D-10). In short: Supabase Postgres and Supabase Auth; Express-issued HttpOnly per-device session cookie, no Supabase token in the browser; staff email and password only; sign-ups off, Data API off, RLS on; site and `/api` on one domain; MFA is P2; build with dummy data first and replace before launch. The owner confirmed no company affiliation with the reference company; the stated similarity is solar-panel design and work. This does not approve reuse of its content or branding.
 Reading D-03 to D-06 as accepted was an interpretation of a bare "go"; the owner may correct it.
 
 Implementation choice made in URJ-001 (not an owner decision): `.nvmrc` pins Node **26**. Nodejs.org lists v26 as LTS (entered LTS Oct 2026; v24 and v22 are also LTS). It has **not** been tested with the project toolchain; URJ-002 must verify it. Fallback: 24.
@@ -59,11 +59,11 @@ No defects are known in the verified client scaffold or server foundation.
 
 Not blocking the build; all needed before launch (URJ-073). Full table: `docs/PRD.md` §18.3.
 Near-term: REQ-031 (Supabase owner, plan, region), REQ-016 (hosting, one domain), REQ-017 (custom SMTP), REQ-015 (roles matrix), REQ-032 (who supplies each real item).
-Content and brand: REQ-006 to REQ-010, REQ-014. Business rules: REQ-002, 003, 004, 005, 011, 012, 019, 021 to 023, 025 to 028.
+Content and brand: REQ-006 permissions to use reference-company content/branding, REQ-007 to REQ-010, REQ-014. Business rules: REQ-002, 003, 004, 005, 011, 012, 019, 021 to 023, 025 to 028.
 
 ## Next recommended action
 
-**Next:** URJ-006 client discovery and blocker resolution is the top P0 priority. Continue URJ-020 Supabase security-hardening verification and URJ-021 database-aware readiness, migrations, and integration tests. Collect real content through URJ-007. URJ-004 and URJ-005 are merged and complete.
+**In progress:** URJ-006 client discovery and blocker resolution. The owner clarified there is no company affiliation with the reference company; the stated similarity is solar-panel design and work. A plain-language client questionnaire is prepared in `docs/CLIENT_DISCOVERY_QUESTIONNAIRE.md` and `docs/CLIENT_DISCOVERY_QUESTIONNAIRE.pdf`. Permission to reuse reference-site material and the remaining URJ-006 decisions are Pending; the ticket is not complete until client answers and acknowledgement are recorded. Continue URJ-020 Supabase security-hardening verification and URJ-021 database-aware readiness, migrations, and integration tests. Collect real content through URJ-007. URJ-004 and URJ-005 are merged and complete.
 
 ## Latest verification and test results
 
