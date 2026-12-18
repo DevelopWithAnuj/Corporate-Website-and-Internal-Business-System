@@ -353,7 +353,7 @@ Client-supplied: brand assets, company details, content, product data, calculato
 | REQ-003 | Does the company have an existing CRM? | Determines integration versus custom development | Pending | Client |
 | REQ-004 | What is the quotation approval process? | Determines permissions and workflow | Pending | Client |
 | REQ-005 | What WhatsApp functionality is required? | Determines integration complexity | Pending | Client |
-| REQ-006 | What is the relationship between URJAVYA POWER and the reference company, and what (if any) content or branding may be shared? | Copyright/brand risk; content sourcing | Pending | Client |
+| REQ-006 | What is the relationship between URJAVYA POWER and the reference company, and what (if any) content or branding may be shared? | Copyright/brand risk; content sourcing | **Partially resolved 16 Dec 2026:** Owner reports no company affiliation; the similarity is solar-panel design and work. Permission to use the reference company's content or branding remains Pending. | Owner (relationship); Client (permissions) |
 | REQ-007 | What are URJAVYA's actual product lines and categories? | Catalogue structure, navigation | Working answer: same range as the reference site (10 categories, dummy product data). Real data Pending. | Client |
 | REQ-008 | Which brand assets exist: logo files, colours, fonts, guidelines? | Design system | Pending | Client |
 | REQ-009 | Official company details: registered address, phones, emails, GST/CIN, social links? | Footer, contact page, quotation header | Pending | Client |
@@ -378,7 +378,7 @@ Client-supplied: brand assets, company details, content, product data, calculato
 | REQ-028 | Required quotation PDF layout and branding? | PDF design | Pending | Client |
 | REQ-029 | Who updates public content (About, products, awards) after launch — developers or staff via admin screens? | Admin scope, CMS need | Pending | Client |
 | REQ-030 | Does the client have authorised access or screenshots of the reference CRM for pattern guidance? | CRM design inputs | Pending | Client |
-| REQ-031 | Who owns the Supabase organisation and projects (dev, staging, production), on which plan and in which region? What backup retention does that plan give? | Cost, data location, recovery | Pending | Owner/Client |
+| REQ-031 | Who owns the Supabase organisation and projects (dev, staging, production), on which plan and in which region? What backup retention does that plan give? | Cost, data location, recovery | **Partially resolved 17 Dec 2026:** dashboard organization is `DevelopWithAnuj's Org` (developer); `URJAVYA POWER PRIVATE LIMITED` is the client and business owner. Project `Corporate-Website-and-Internal-Business-System` is shown as production. Current plan is Free, region West EU (Ireland) (`eu-west-1`), and the dashboard shows no backups. The owner said ownership will be handed to the client before production and that Pro is planned but not purchased. Separate dev/staging projects and production backup/PITR retention remain Pending. | Owner/Client |
 | REQ-032 | For each dummy item in `DUMMY_DATA_REGISTER.md`, who supplies the real data and by when? | Launch gate (URJ-073) | Pending | Client |
 
 ---
@@ -396,6 +396,7 @@ Client-supplied: brand assets, company details, content, product data, calculato
 | D-07 | 11 Dec 2026 | Build everything with dummy data first; replace with real data after the site is complete and before launch. | Owner |
 | D-08 | 11 Dec 2026 | MFA is P2. | Owner ("go") on recommendation |
 | D-09 | 11 Dec 2026 | Product range follows the reference site (10 working categories); product data is dummy. | Owner |
+| D-10 | 16 Dec 2026 | URJAVYA POWER has no company affiliation with the reference company; the stated similarity is solar-panel design and work. This does not grant permission to use the reference company's content or branding. | Owner |
 
 Reading D-03 to D-06 as accepted is an interpretation of a bare "go"; correct it if any was not intended.
 

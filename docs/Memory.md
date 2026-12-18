@@ -2,7 +2,7 @@
 
 Concise progress record. Do not copy other documents into it; link to them. Update after every meaningful milestone, with accurate status only (`docs/Rules.md` §14, §15).
 
-**Last updated:** 16 Dec 2026 (README setup update merged; URJ-005 acceptance verified)
+**Last updated:** 17 Dec 2026 (URJ-006 questionnaire prepared; URJ-020 setup validation and secret scan in progress)
 
 ## Current project phase
 
@@ -20,7 +20,7 @@ URJ-004 and URJ-005 are Done after review and merge (Rules §16).
 | URJ-001 Repository bootstrap and `Memory.md` | Implemented 12 Dec 2026. Repository and commit workflow established.                                                             |
 | URJ-002 Client scaffold                      | Implemented and locally verified 13 Dec 2026: dependencies restored, lint, format check and Vite build pass.                     |
 | URJ-003 Server scaffold                      | Implemented and locally verified 13 Dec 2026: app starts, health and ready endpoints respond, lint/tests/format pass.            |
-| URJ-020 Supabase project setup                | Local Postgres connection verified and README setup guidance merged in PR #6; Supabase security-hardening checklist still needs dashboard evidence. |
+| URJ-020 Supabase project setup                | Server-side Supabase config validation and client-build secret scan implemented. Dashboard evidence confirms developer org `DevelopWithAnuj's Org`, client/owner `URJAVYA POWER PRIVATE LIMITED`, current Free plan, West EU (Ireland) region, and no backups. The owner supplied answers for planned ownership handover, Pro as the future plan, Mailtrap sandbox SMTP, local redirect, and security settings; live evidence, separate dev/staging projects, exact future plan, backup/PITR, and security settings remain Pending. |
 | URJ-021 Database access layer                 | Knex + `pg`, startup connection check, graceful pool shutdown, and README setup guidance implemented; migrations and database-aware readiness remain. |
 
 ## Current ticket and files
@@ -39,7 +39,7 @@ URJ-004 and URJ-005 are Done after review and merge (Rules §16).
 
 ## Important approved decisions
 
-Full list with dates: `docs/PRD.md` §19 (D-01 to D-09). In short: Supabase Postgres and Supabase Auth; Express-issued HttpOnly per-device session cookie, no Supabase token in the browser; staff email and password only; sign-ups off, Data API off, RLS on; site and `/api` on one domain; MFA is P2; build with dummy data first and replace before launch.
+Full list with dates: `docs/PRD.md` §19 (D-01 to D-10). In short: Supabase Postgres and Supabase Auth; Express-issued HttpOnly per-device session cookie, no Supabase token in the browser; staff email and password only; sign-ups off, Data API off, RLS on; site and `/api` on one domain; MFA is P2; build with dummy data first and replace before launch. The owner confirmed no company affiliation with the reference company; the stated similarity is solar-panel design and work. This does not approve reuse of its content or branding.
 Reading D-03 to D-06 as accepted was an interpretation of a bare "go"; the owner may correct it.
 
 Implementation choice made in URJ-001 (not an owner decision): `.nvmrc` pins Node **26**. Nodejs.org lists v26 as LTS (entered LTS Oct 2026; v24 and v22 are also LTS). It has **not** been tested with the project toolchain; URJ-002 must verify it. Fallback: 24.
@@ -50,7 +50,7 @@ Implementation choice made in URJ-001 (not an owner decision): `.nvmrc` pins Nod
 | ---- | --------------------------------------------------------------------------------------------------------------- | -------------------------- |
 | B-02 | **Resolved for local validation 13 Dec 2026:** packages were installed and registry access worked.              | URJ-002, URJ-003           |
 | B-03 | Toolchain validation was local; runtime use of the repository's pinned Node 26 is not yet separately confirmed. | URJ-002 to URJ-005         |
-| B-04 | Supabase Postgres connection now succeeds locally; project ownership/plan/region and security-hardening evidence remain to be confirmed (REQ-031). | URJ-020 and Phase 3 |
+| B-04 | Supabase Postgres connection succeeds locally. Dashboard evidence confirms developer org `DevelopWithAnuj's Org`, client/owner `URJAVYA POWER PRIVATE LIMITED`, current Free plan, West EU (`eu-west-1`) region, and no backups. The owner supplied answers for planned ownership handover, Pro as the future plan, Mailtrap sandbox SMTP, local redirect, and security settings. Separate dev/staging projects, exact future plan, production backup/PITR, and live security evidence remain (REQ-031). | URJ-020 and Phase 3 |
 | B-05 | SEO rendering strategy (Architecture §6.2) not approved.                                                        | URJ-012, URJ-019           |
 
 No defects are known in the verified client scaffold or server foundation.
@@ -58,12 +58,12 @@ No defects are known in the verified client scaffold or server foundation.
 ## Pending client decisions
 
 Not blocking the build; all needed before launch (URJ-073). Full table: `docs/PRD.md` §18.3.
-Near-term: REQ-031 (Supabase owner, plan, region), REQ-016 (hosting, one domain), REQ-017 (custom SMTP), REQ-015 (roles matrix), REQ-032 (who supplies each real item).
-Content and brand: REQ-006 to REQ-010, REQ-014. Business rules: REQ-002, 003, 004, 005, 011, 012, 019, 021 to 023, 025 to 028.
+Near-term: REQ-031 (ownership handover, separate dev/staging projects, exact future paid plan, production backup/PITR), REQ-016 (hosting, one domain), REQ-017 (custom SMTP), REQ-015 (roles matrix), REQ-032 (who supplies each real item).
+Content and brand: REQ-006 permissions to use reference-company content/branding, REQ-007 to REQ-010, REQ-014. Business rules: REQ-002, 003, 004, 005, 011, 012, 019, 021 to 023, 025 to 028.
 
 ## Next recommended action
 
-**Next:** URJ-006 client discovery and blocker resolution is the top P0 priority. Continue URJ-020 Supabase security-hardening verification and URJ-021 database-aware readiness, migrations, and integration tests. Collect real content through URJ-007. URJ-004 and URJ-005 are merged and complete.
+**In progress:** URJ-006 client discovery and blocker resolution. The owner clarified there is no company affiliation with the reference company; the stated similarity is solar-panel design and work. A plain-language client questionnaire is prepared in `docs/CLIENT_DISCOVERY_QUESTIONNAIRE.md` and `docs/CLIENT_DISCOVERY_QUESTIONNAIRE.pdf`. Permission to reuse reference-site material and the remaining URJ-006 decisions are Pending; the ticket is not complete until client answers and acknowledgement are recorded. URJ-020 Supabase setup and hardening is also in progress: server-side configuration validation and the client-build secret scan are implemented, but live dashboard security evidence remains Pending. Continue URJ-021 database-aware readiness, migrations, and integration tests. Collect real content through URJ-007. URJ-004 and URJ-005 are merged and complete.
 
 ## Latest verification and test results
 
