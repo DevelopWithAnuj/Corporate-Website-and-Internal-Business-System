@@ -96,6 +96,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-006 — Client discovery and blocker resolution
 
+- **Implementation status (16 Dec 2026):** Owner clarified there is no company affiliation with the reference company; the stated similarity is solar-panel design and work. The client questionnaire is prepared in `docs/CLIENT_DISCOVERY_QUESTIONNAIRE.md` and `docs/CLIENT_DISCOVERY_QUESTIONNAIRE.pdf`. Permission to use reference-site material and the remaining required decisions await client confirmation; this ticket is not Done.
 - **Priority:** P0 · **Milestone/Phase:** M2 / 0 · **Effort:** 2–4 days of effort spread over client availability · **⚠ uncertain**
 - **Description:** Run discovery sessions to resolve PRD open questions; record answers in the PRD with who decided and when. Not a build blocker (dummy data is used meanwhile, Rules §17); all answers are required before launch.
 - **Business purpose:** Avoid building on assumptions.

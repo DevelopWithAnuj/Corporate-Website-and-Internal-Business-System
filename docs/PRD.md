@@ -353,7 +353,7 @@ Client-supplied: brand assets, company details, content, product data, calculato
 | REQ-003 | Does the company have an existing CRM? | Determines integration versus custom development | Pending | Client |
 | REQ-004 | What is the quotation approval process? | Determines permissions and workflow | Pending | Client |
 | REQ-005 | What WhatsApp functionality is required? | Determines integration complexity | Pending | Client |
-| REQ-006 | What is the relationship between URJAVYA POWER and the reference company, and what (if any) content or branding may be shared? | Copyright/brand risk; content sourcing | Pending | Client |
+| REQ-006 | What is the relationship between URJAVYA POWER and the reference company, and what (if any) content or branding may be shared? | Copyright/brand risk; content sourcing | **Partially resolved 16 Dec 2026:** Owner reports no company affiliation; the similarity is solar-panel design and work. Permission to use the reference company's content or branding remains Pending. | Owner (relationship); Client (permissions) |
 | REQ-007 | What are URJAVYA's actual product lines and categories? | Catalogue structure, navigation | Working answer: same range as the reference site (10 categories, dummy product data). Real data Pending. | Client |
 | REQ-008 | Which brand assets exist: logo files, colours, fonts, guidelines? | Design system | Pending | Client |
 | REQ-009 | Official company details: registered address, phones, emails, GST/CIN, social links? | Footer, contact page, quotation header | Pending | Client |
@@ -396,6 +396,7 @@ Client-supplied: brand assets, company details, content, product data, calculato
 | D-07 | 11 Dec 2026 | Build everything with dummy data first; replace with real data after the site is complete and before launch. | Owner |
 | D-08 | 11 Dec 2026 | MFA is P2. | Owner ("go") on recommendation |
 | D-09 | 11 Dec 2026 | Product range follows the reference site (10 working categories); product data is dummy. | Owner |
+| D-10 | 16 Dec 2026 | URJAVYA POWER has no company affiliation with the reference company; the stated similarity is solar-panel design and work. This does not grant permission to use the reference company's content or branding. | Owner |
 
 Reading D-03 to D-06 as accepted is an interpretation of a bare "go"; correct it if any was not intended.
 
