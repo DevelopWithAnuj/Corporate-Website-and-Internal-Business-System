@@ -56,6 +56,8 @@ Install dependencies and configure the server before starting it. The server req
 3. Replace every `CHANGE_ME` with your own value. Never commit `.env` files.
 4. `VITE_*` variables reach every browser, so never put a secret in them.
 5. Set `DATABASE_URL` to the Supabase Postgres connection string and `DB_SSL` to the required TLS setting. Keep the database URL only in `server/.env`; it is not the same as `SUPABASE_URL` or a Supabase API key.
+6. Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` in `server/.env`. The publishable key is for server-side sign-in calls; the secret key bypasses RLS and must never be placed in a `VITE_*` variable or client source.
+7. Run `npm --prefix server run check:client-secret` after dependency install. It builds the client and fails if a Supabase secret marker or secret value appears in client source or build output.
 
 The database access layer uses Knex with the `pg` driver. The current startup check verifies connectivity, but `/api/v1/ready` still needs its database readiness check and URJ-021 migrations/base tables are not complete.
 

@@ -49,6 +49,9 @@ jobs:
         working-directory: client
         run: npm run build
 
+      - name: Check client build for Supabase secret
+        run: node server/scripts/check-client-secret.js
+
       - name: Audit client dependencies
         working-directory: client
         run: npm audit --audit-level=high
