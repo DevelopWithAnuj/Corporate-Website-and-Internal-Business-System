@@ -311,6 +311,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-022 — Security middleware baseline
 
+- **Implementation status (19 Dec 2026):** Helmet security headers, exact-origin CORS, fail-closed Origin/Referer plus custom-header CSRF checks, configurable trusted-proxy hops, request rate limiting, body-size handling, and Zod validation middleware are implemented on the URJ-022 branch. Integration tests cover headers, CORS allow/deny, CSRF, rate limiting, validation, and database readiness.
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 1–2 days
 - **Description:** Helmet headers, CORS allow-list, rate-limiting framework, body-size limits, request validation middleware.
 - **Business purpose:** Secure-by-default API.

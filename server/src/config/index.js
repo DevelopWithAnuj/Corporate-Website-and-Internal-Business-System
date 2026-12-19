@@ -36,6 +36,16 @@ function parsePort(raw, problems) {
     );
     return undefined;
   }
+
+  return Number(raw);
+}
+
+function parseNonNegativeInteger(raw, name, defaultValue, problems) {
+  if (raw === undefined || raw === '') return defaultValue;
+  if (!/^\d+$/.test(raw)) {
+    problems.push(`${name} must be a whole number`);
+    return defaultValue;
+  }
   return Number(raw);
 }
 
@@ -102,6 +112,36 @@ export function parseConfig(env = process.env) {
     problems.push(`LOG_LEVEL must be one of: ${LOG_LEVELS.join(', ')}`);
   }
 
+  const trustProxyHops = parseNonNegativeInteger(
+    env.TRUST_PROXY_HOPS,
+    'TRUST_PROXY_HOPS',
+    1,
+    problems,
+  );
+  if (trustProxyHops > 10) {
+    problems.push('TRUST_PROXY_HOPS must be from 0 to 10');
+  }
+
+  const rateLimitMax = parseNonNegativeInteger(
+    env.RATE_LIMIT_MAX,
+    'RATE_LIMIT_MAX',
+    100,
+    problems,
+  );
+  if (rateLimitMax < 1) {
+    problems.push('RATE_LIMIT_MAX must be at least 1');
+  }
+
+  const rateLimitWindowMs = parseNonNegativeInteger(
+    env.RATE_LIMIT_WINDOW_MS,
+    'RATE_LIMIT_WINDOW_MS',
+    15 * 60 * 1000,
+    problems,
+  );
+  if (rateLimitWindowMs < 1000) {
+    problems.push('RATE_LIMIT_WINDOW_MS must be at least 1000');
+  }
+
   if (problems.length > 0) throw new ConfigError(problems);
 
   return Object.freeze({
@@ -111,6 +151,9 @@ export function parseConfig(env = process.env) {
     host,
     clientOrigins: Object.freeze(clientOrigins),
     logLevel,
+    trustProxyHops,
+    rateLimitMax,
+    rateLimitWindowMs,
   });
 }
 

@@ -32,6 +32,9 @@ test('accepts a valid configuration and applies defaults', () => {
   assert.equal(config.port, 4000);
   assert.equal(config.host, '127.0.0.1');
   assert.equal(config.logLevel, 'info');
+  assert.equal(config.trustProxyHops, 1);
+  assert.equal(config.rateLimitMax, 100);
+  assert.equal(config.rateLimitWindowMs, 15 * 60 * 1000);
   assert.deepEqual([...config.clientOrigins], ['http://localhost:5173']);
 });
 
@@ -100,6 +103,30 @@ test('requires https origins in production', () => {
 
 test('rejects an unknown LOG_LEVEL', () => {
   assert.match(problemsFor({ ...valid, LOG_LEVEL: 'loud' })[0], /LOG_LEVEL/);
+});
+
+test('accepts security and rate-limit configuration', () => {
+  const config = parseConfig({
+    ...valid,
+    TRUST_PROXY_HOPS: '2',
+    RATE_LIMIT_MAX: '25',
+    RATE_LIMIT_WINDOW_MS: '60000',
+  });
+  assert.equal(config.trustProxyHops, 2);
+  assert.equal(config.rateLimitMax, 25);
+  assert.equal(config.rateLimitWindowMs, 60_000);
+});
+
+test('rejects invalid security and rate-limit configuration', () => {
+  const problems = problemsFor({
+    ...valid,
+    TRUST_PROXY_HOPS: '11',
+    RATE_LIMIT_MAX: '0',
+    RATE_LIMIT_WINDOW_MS: '999',
+  });
+  assert.match(problems.join('\n'), /TRUST_PROXY_HOPS/);
+  assert.match(problems.join('\n'), /RATE_LIMIT_MAX/);
+  assert.match(problems.join('\n'), /RATE_LIMIT_WINDOW_MS/);
 });
 
 test('loadEnvFile reads a file when it exists and ignores a missing file', () => {

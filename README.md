@@ -47,6 +47,9 @@ Install dependencies and configure the server before starting it. The server req
 | Install server | `cd server && npm install` | URJ-003 |
 | Run server (http://127.0.0.1:4000) | `cd server && npm run dev` (watch) or `cd server && npm start` | URJ-021 (requires database) |
 | Run server tests | `cd server && npm test` (coverage: `npm run test:coverage`) | URJ-004 |
+| Run server security checks | `cd server && npm run lint`, `npm run build`, `npm test` | URJ-022 |
+| Generate Prisma client | `cd server && npm run prisma:generate` | URJ-021 |
+| Apply database migrations | `cd server && npm run prisma:migrate` | URJ-021 |
 | CI | GitHub Actions on pull requests and pushes to `main` | URJ-005 |
 
 ### Environment variables
@@ -58,8 +61,9 @@ Install dependencies and configure the server before starting it. The server req
 5. Set `DATABASE_URL` to the Supabase Postgres connection string and `DB_SSL` to the required TLS setting. Keep the database URL only in `server/.env`; it is not the same as `SUPABASE_URL` or a Supabase API key.
 6. Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` in `server/.env`. The publishable key is for server-side sign-in calls; the secret key bypasses RLS and must never be placed in a `VITE_*` variable or client source.
 7. Run `npm --prefix server run check:client-secret` after dependency install. It builds the client and fails if a Supabase secret marker or secret value appears in client source or build output.
+8. Set `TRUST_PROXY_HOPS` to the number of trusted proxy hops, `RATE_LIMIT_MAX` to the request limit, and `RATE_LIMIT_WINDOW_MS` to the rate-limit window. The defaults are 1, 100, and 900000 milliseconds.
 
-The database access layer uses Knex with the `pg` driver. The current startup check verifies connectivity, but `/api/v1/ready` still needs its database readiness check and URJ-021 migrations/base tables are not complete.
+The database access layer uses Prisma Client with the PostgreSQL provider. The startup check and `/api/v1/ready` both run `SELECT 1` through Prisma. Apply the checked-in migrations with `npm --prefix server run prisma:migrate`; generate the client with `npm --prefix server run prisma:generate`.
 
 ## Documentation
 

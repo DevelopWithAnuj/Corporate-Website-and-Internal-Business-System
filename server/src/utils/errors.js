@@ -30,3 +30,20 @@ export class ValidationError extends AppError {
     super({ statusCode: 400, code: 'VALIDATION_ERROR', message, details });
   }
 }
+export class ServiceUnavailableError extends AppError {
+  constructor(message = 'Service is unavailable') {
+    super({ statusCode: 503, code: 'SERVICE_UNAVAILABLE', message });
+  }
+}
+
+export class CorsError extends AppError {
+  constructor(message = 'Origin is not allowed.') {
+    super({ statusCode: 403, code: 'ORIGIN_NOT_ALLOWED', message });
+  }
+}
+
+export class CsrfError extends AppError {
+  constructor(message = 'Request could not be verified.') {
+    super({ statusCode: 403, code: 'CSRF_FAILED', message });
+  }
+}

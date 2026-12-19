@@ -21,7 +21,8 @@ URJ-004 and URJ-005 are Done after review and merge (Rules §16).
 | URJ-002 Client scaffold                      | Implemented and locally verified 13 Dec 2026: dependencies restored, lint, format check and Vite build pass.                     |
 | URJ-003 Server scaffold                      | Implemented and locally verified 13 Dec 2026: app starts, health and ready endpoints respond, lint/tests/format pass.            |
 | URJ-020 Supabase project setup                | Server-side Supabase config validation and client-build secret scan implemented. Dashboard evidence confirms developer org `DevelopWithAnuj's Org`, client/owner `URJAVYA POWER PRIVATE LIMITED`, current Free plan, West EU (Ireland) region, and no backups. The owner supplied answers for planned ownership handover, Pro as the future plan, Mailtrap sandbox SMTP, local redirect, and security settings; live evidence, separate dev/staging projects, exact future plan, backup/PITR, and security settings remain Pending. |
-| URJ-021 Database access layer                 | Knex + `pg`, startup connection check, graceful pool shutdown, and README setup guidance implemented; migrations and database-aware readiness remain. |
+| URJ-021 Database access layer                 | Prisma ORM, initial schema/migration, RLS setup, startup probe, and database-aware `/ready` implemented; live migration and connection verification remain blocked by the IPv6-only direct database host. |
+| URJ-022 Security middleware baseline          | Helmet headers, exact-origin CORS, fail-closed CSRF checks, configurable trusted proxy, rate limiting, body-size handling, and Zod validation implemented and tested. |
 
 ## Current ticket and files
 
@@ -33,7 +34,7 @@ URJ-004 and URJ-005 are Done after review and merge (Rules §16).
 
 **URJ-005 workflow is implemented and accepted.** `.github/workflows/ci.yml` runs on pull requests and pushes to `main`, installing locked dependencies and running lint, format, tests, builds, high/critical audits, and Gitleaks. Commit `fc97915` isolates server test database settings. PR #3 merged to `main`; its `verify` and `secret scan` checks passed, and the post-merge `main` workflow passed. The active `main` ruleset requires PRs and both checks, blocks force-pushes/deletion, and has no bypass actors. The intentional failing-test demo in PR #4 produced a failed `verify`, passing `secret scan`, and a disabled merge button; PR #4 was closed without merging and its temporary branch deleted.
 
-**Database connection and setup documentation are implemented locally.** The Express server loads the server environment, Knex connects through `pg` using `DATABASE_URL`, startup runs `SELECT 1`, and graceful shutdown destroys the Knex pool. Owner-provided logs dated 15 Dec 2026 show `database connection verified`, server listening on `127.0.0.1:4000`, and HTTP 200 responses from `/api/v1/health` and `/api/v1/ready`. README setup guidance for the server-only database URL, `DB_SSL`, and startup requirements merged in PR #6. The `/ready` route still reports `database: not_configured`; it must be made database-aware before it can be treated as a readiness check.
+**Prisma database access is implemented locally.** The Express server uses Prisma Client with the server-only `DATABASE_URL`, startup runs `SELECT 1`, and graceful shutdown disconnects Prisma. `/api/v1/ready` runs the same probe and returns `database: ok` or a safe `503 SERVICE_UNAVAILABLE`. The initial Prisma migration creates the base tables and enables RLS. Live migration and connection verification remain blocked in the current Windows environment because the direct Supabase database host is IPv6-only and this network has no IPv6 route.
 
 **URJ-001** files and repository controls are established: `.gitignore`, `.editorconfig`, `.nvmrc` (`26`), `.env.example`, `README.md`, `docs/Memory.md`, client/server package roots and documentation. The documentation package remains in `docs/`.
 
@@ -65,8 +66,29 @@ Content and brand: REQ-006 permissions to use reference-company content/branding
 
 **In progress:** URJ-006 client discovery and blocker resolution. The owner clarified there is no company affiliation with the reference company; the stated similarity is solar-panel design and work. A plain-language client questionnaire is prepared in `docs/CLIENT_DISCOVERY_QUESTIONNAIRE.md` and `docs/CLIENT_DISCOVERY_QUESTIONNAIRE.pdf`. Permission to reuse reference-site material and the remaining URJ-006 decisions are Pending; the ticket is not complete until client answers and acknowledgement are recorded. URJ-020 Supabase setup and hardening is also in progress: server-side configuration validation and the client-build secret scan are implemented, but live dashboard security evidence remains Pending. Continue URJ-021 database-aware readiness, migrations, and integration tests. Collect real content through URJ-007. URJ-004 and URJ-005 are merged and complete.
 
+**URJ-022 security middleware is implemented.** The Express API now uses Helmet headers, exact-origin CORS, fail-closed Origin/Referer and custom-header CSRF checks, configurable trusted-proxy hops, request rate limiting, and Zod validation middleware. Tests cover headers, CORS allow/deny, CSRF, rate limiting, validation, and database readiness.
+
 ## Latest verification and test results
 
+**URJ-021 Prisma verification on 18 Dec 2026:**
+
+| Check | Result |
+|---|---|
+| Server tests | `npm test` passed 33/33 tests, including database-aware readiness success/failure cases. |
+| Server lint and syntax build | `npm run lint` and `npm run build` passed. |
+| Prisma schema and client | `prisma validate` passed and `prisma generate` generated the client successfully. |
+| Server dependency audit | `npm audit --audit-level=high` reported 0 vulnerabilities. |
+| Live migration/startup probe | `npm run prisma:migrate` and `npm start` were attempted but failed with `P1001` because the direct database host is IPv6-only and this Windows network has no IPv6 route. |
+
+**URJ-022 security middleware verification on 19 Dec 2026:**
+
+| Check | Result |
+|---|---|
+| Server tests | `npm test` passed 40/40 tests. |
+| Server lint and syntax build | `npm run lint` and `npm run build` passed. |
+| Server dependency audit | `npm audit --audit-level=high` reported 0 vulnerabilities. |
+| Targeted formatting | Prettier passed for all touched server files. |
+| Full format check | Not green because unrelated pre-existing files remain unformatted; no unrelated files were changed. |
 Run on 12 Dec 2026 in the sandbox (real output, not assumed):
 
 | Check                                                                                                                                                                                                                                            | Result                                                                                                                                    |

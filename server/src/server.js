@@ -20,7 +20,15 @@ async function main() {
 
   const { default: db } = await import('./db/db.js');
   const logger = createLogger({ level: config.logLevel });
-  const app = createApp({ logger, db });
+  const app = createApp({
+    logger,
+    db,
+    clientOrigins: config.clientOrigins,
+    isProduction: config.isProduction,
+    trustProxyHops: config.trustProxyHops,
+    rateLimitMax: config.rateLimitMax,
+    rateLimitWindowMs: config.rateLimitWindowMs,
+  });
 
   try {
     await db.raw('SELECT 1');
