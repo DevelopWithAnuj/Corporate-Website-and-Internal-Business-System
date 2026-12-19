@@ -2,7 +2,7 @@
 
 Concise progress record. Do not copy other documents into it; link to them. Update after every meaningful milestone, with accurate status only (`docs/Rules.md` §14, §15).
 
-**Last updated:** 17 Dec 2026 (URJ-006 questionnaire prepared; URJ-020 setup validation and secret scan in progress)
+**Last updated:** 18 Dec 2026 (URJ-021 Prisma data layer implemented; live database connection pending)
 
 ## Current project phase
 
@@ -64,7 +64,7 @@ Content and brand: REQ-006 permissions to use reference-company content/branding
 
 ## Next recommended action
 
-**In progress:** URJ-006 client discovery and blocker resolution. The owner clarified there is no company affiliation with the reference company; the stated similarity is solar-panel design and work. A plain-language client questionnaire is prepared in `docs/CLIENT_DISCOVERY_QUESTIONNAIRE.md` and `docs/CLIENT_DISCOVERY_QUESTIONNAIRE.pdf`. Permission to reuse reference-site material and the remaining URJ-006 decisions are Pending; the ticket is not complete until client answers and acknowledgement are recorded. URJ-020 Supabase setup and hardening is also in progress: server-side configuration validation and the client-build secret scan are implemented, but live dashboard security evidence remains Pending. Continue URJ-021 database-aware readiness, migrations, and integration tests. Collect real content through URJ-007. URJ-004 and URJ-005 are merged and complete.
+**In progress:** URJ-006 client discovery and blocker resolution. The owner clarified there is no company affiliation with the reference company; the stated similarity is solar-panel design and work. A plain-language client questionnaire is prepared in `docs/CLIENT_DISCOVERY_QUESTIONNAIRE.md` and `docs/CLIENT_DISCOVERY_QUESTIONNAIRE.pdf`. Permission to reuse reference-site material and the remaining URJ-006 decisions are Pending; the ticket is not complete until client answers and acknowledgement are recorded. URJ-020 Supabase setup and hardening is in progress: server-side configuration validation and the client-build secret scan are implemented, but live dashboard security evidence remains Pending. URJ-021 now uses Prisma: the schema, initial migration, RLS setup, startup probe, database-aware `/ready`, and tests are implemented. Live migration and connection verification remain blocked because the direct database host is IPv6-only and this Windows network has no IPv6 route. Collect real content through URJ-007. URJ-004 and URJ-005 are merged and complete.
 
 **URJ-022 security middleware is implemented.** The Express API now uses Helmet headers, exact-origin CORS, fail-closed Origin/Referer and custom-header CSRF checks, configurable trusted-proxy hops, request rate limiting, and Zod validation middleware. Tests cover headers, CORS allow/deny, CSRF, rate limiting, validation, and database readiness.
 

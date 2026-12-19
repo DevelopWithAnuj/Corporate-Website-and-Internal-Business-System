@@ -47,11 +47,11 @@ async function main() {
   });
 
   try {
-    await db.raw('SELECT 1');
+    await db.$queryRaw`SELECT 1`;
     logger.info('database connection verified');
   } catch (error) {
     logger.fatal({ err: error }, 'database connection check failed');
-    await db.destroy().catch(() => {});
+    await db.$disconnect().catch(() => {});
     process.exit(1);
   }
 
@@ -80,7 +80,7 @@ async function main() {
     });
 
     try {
-      await db.destroy();
+      await db.$disconnect();
       logger.info('database pool closed');
       clearTimeout(forceExitTimer);
       process.exit(0);

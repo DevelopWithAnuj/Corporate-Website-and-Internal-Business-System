@@ -35,7 +35,6 @@ export class ServiceUnavailableError extends AppError {
     super({ statusCode: 503, code: 'SERVICE_UNAVAILABLE', message });
   }
 }
-
 export class CorsError extends AppError {
   constructor(message = 'Origin is not allowed.') {
     super({ statusCode: 403, code: 'ORIGIN_NOT_ALLOWED', message });

@@ -1,11 +1,19 @@
-import knex from 'knex';
+import { PrismaClient } from '@prisma/client';
 import config from '../config/index.js';
 
-const db = knex({
-  client: 'pg',
-  connection: {
-    connectionString: config.db.url,
-    ssl: config.db.ssl ? { rejectUnauthorized: false } : false,
+function getPrismaUrl() {
+  const url = new URL(config.db.url);
+  if (config.db.ssl && !url.searchParams.has('sslmode')) {
+    url.searchParams.set('sslmode', 'require');
+  }
+  return url.toString();
+}
+
+const db = new PrismaClient({
+  datasources: {
+    db: {
+      url: getPrismaUrl(),
+    },
   },
 });
 

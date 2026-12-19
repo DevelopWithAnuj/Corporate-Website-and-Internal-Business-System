@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum StaffRole {
+  super_admin
+  admin
+  sales_manager
+  sales_executive
+  hr
+}
+
+enum FileVisibility {
+  public
+  private
+}
+
+model Profile {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email              String    @unique
+  fullName           String    @map("full_name")
+  phone              String?
+  role               StaffRole
+  managerId          String?   @map("manager_id") @db.Uuid
+  manager            Profile?  @relation("ProfileManager", fields: [managerId], references: [id], onDelete: SetNull)
+  reports            Profile[] @relation("ProfileManager")
+  isActive           Boolean   @default(true) @map("is_active")
+  lastLoginAt        DateTime? @map("last_login_at") @db.Timestamptz(6)
+  mustChangePassword Boolean   @default(false) @map("must_change_password")
+  isDummy            Boolean   @default(false) @map("is_dummy")
+  createdBy          String?   @map("created_by") @db.Uuid
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sessions  Session[]
+  auditLogs AuditLog[] @relation("AuditActor")
+  files     File[]     @relation("FileUploader")
+
+  @@map("profiles")
+}
+
+model Session {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  user              Profile   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash         String    @unique @map("token_hash")
+  prevHash          String?   @map("prev_hash")
+  prevValidUntil    DateTime? @map("prev_valid_until") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastUsedAt        DateTime  @default(now()) @map("last_used_at") @db.Timestamptz(6)
+  idleExpiresAt     DateTime  @map("idle_expires_at") @db.Timestamptz(6)
+  absoluteExpiresAt DateTime  @map("absolute_expires_at") @db.Timestamptz(6)
+  userAgent         String?   @map("user_agent")
+  ipHash            String?   @map("ip_hash")
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(6)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model AuditLog {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  actor       Profile? @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  action      String
+  entityType  String   @map("entity_type")
+  entityId    String   @map("entity_id") @db.Uuid
+  before      Json?    @db.JsonB
+  after       Json?    @db.JsonB
+  ip          String?
+  requestId   String?  @map("request_id")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model File {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  storageKey   String         @unique @map("storage_key")
+  originalName String         @map("original_name")
+  mimeType     String         @map("mime_type")
+  sizeBytes    BigInt         @map("size_bytes")
+  checksum     String
+  visibility   FileVisibility
+  uploadedBy   String?        @map("uploaded_by") @db.Uuid
+  uploader     Profile?       @relation("FileUploader", fields: [uploadedBy], references: [id], onDelete: SetNull)
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("files")
+}

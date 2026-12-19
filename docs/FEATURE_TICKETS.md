@@ -287,7 +287,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 - **Implementation status (17 Dec 2026):** Supabase Postgres connectivity is verified. Server-side Supabase configuration validation and a client-build secret scan are implemented. Screenshot evidence confirms dashboard organization `DevelopWithAnuj's Org` (developer), client/business owner `URJAVYA POWER PRIVATE LIMITED`, project `Corporate-Website-and-Internal-Business-System`, current Free plan, West EU (Ireland) (`eu-west-1`) region, and `No backups`. The owner supplied answers for planned ownership handover, Pro as the intended future plan, Mailtrap sandbox SMTP, local redirect `http://localhost:5173/auth/callback`, sign-ups, Data API, key types, and MFA. Live dashboard evidence for the remaining Security §21 settings, separate dev/staging projects, exact future paid plan, and production backup/PITR remains Pending; this ticket is not Done.
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 1.5–2.5 days · **⚠ uncertain** (project ownership, plan, region: REQ-031)
-- **Description:** Create the development Supabase project, apply the Security §21.1 configuration, and record the stack decision (Supabase DB + Auth, Knex/pg) in the architecture doc.
+- **Description:** Create the development Supabase project, apply the Security §21.1 configuration, and record the stack decision (Supabase DB + Auth, Prisma) in the architecture doc.
 - **Business purpose:** Safe, reproducible foundation for data and authentication.
 - **Prerequisites:** URJ-003; owner creates/grants the Supabase project (REQ-031).
 - **Files/modules:** `docs/TECHNICAL_ARCHITECTURE.md` §8/§11 note, `.env.example`, README setup, `server/src/config/supabase.js`.
@@ -298,12 +298,12 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-021 — Database access layer and base migrations
 
-- **Implementation status (16 Dec 2026):** Knex + `pg` connection setup, startup `SELECT 1`, graceful pool shutdown, and README setup guidance (PR #6) are implemented. Owner-provided runtime logs show a successful local connection. Base migrations, database-aware `/ready`, and required integration/lifecycle tests remain outstanding.
+- **Implementation status (18 Dec 2026):** Prisma ORM is selected and configured. The Prisma schema, initial migration, RLS setup, server startup probe, database-aware `/ready`, and focused tests are implemented on the URJ-021 branch. Live migration and connection verification remain blocked in the current Windows environment because the direct Supabase database host is IPv6-only and this network has no IPv6 route.
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 2–3 days
 - **Description:** Connection pooling to Supabase Postgres, migration tooling, readiness check, base tables: `profiles`, `sessions`, `audit_logs`, `files`.
 - **Business purpose:** Persistence foundation for auth and later modules.
 - **Prerequisites:** URJ-003, URJ-020.
-- **Files/modules:** `server/src/config/db.js`, `server/src/db/migrations/*`, base repositories, `/ready` update.
+- **Files/modules:** `server/prisma/schema.prisma`, `server/prisma/migrations/*`, `server/src/db/db.js`, `/ready` update.
 - **Implementation requirements:** Schema per Architecture §10 (no password or refresh-token tables: Supabase owns credentials); constraints and indexes; RLS enabled with no permissive policies on every table; audit table insert-only for the app role; scheduled cleanup of expired sessions; test DB lifecycle and transaction helpers; migrations applied by a privileged role.
 - **Acceptance criteria:** Migrations apply forward cleanly on an empty database and are repeatable; `/ready` reports DB status; every table has RLS on; rollback notes exist.
 - **Required tests:** Integration tests running migrations on an ephemeral/test database; constraint tests (unique email, role check); test that the app role cannot update/delete audit rows.

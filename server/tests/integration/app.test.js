@@ -117,7 +117,6 @@ test('state-changing requests require Origin and a custom header', async () => {
     .set('X-Requested-With', 'XMLHttpRequest');
   assert.equal(accepted.status, 404);
 });
-
 test('GET /api/v1/ready reports a successful database check', async () => {
   const res = await request(connectedApp).get('/api/v1/ready');
   assert.equal(res.status, 200);

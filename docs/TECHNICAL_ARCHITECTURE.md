@@ -2,7 +2,7 @@
 
 **Project:** URJAVYA POWER PRIVATE LIMITED
 **Document:** 02 of 07 · `docs/TECHNICAL_ARCHITECTURE.md`
-**Status:** Draft v0.3 (15 Dec 2026) — Supabase database and auth confirmed; Knex + `pg` selected and local connection verified; dummy-data build approved. Items marked **PENDING APPROVAL** still need sign-off.
+**Status:** Draft v0.3 (18 Dec 2026) — Supabase database and auth confirmed; Prisma selected for the server-side data layer; dummy-data build approved. Items marked **PENDING APPROVAL** still need sign-off.
 
 Status labels follow `PRD.md` §0 (Confirmed / Proposed / Pending / Blocked / Rejected). Terminology (Lead, Customer, Quotation, Job, Application, Staff app) is defined there.
 
@@ -17,7 +17,7 @@ Status labels follow `PRD.md` §0 (Confirmed / Proposed / Pending / Blocked / Re
 | Frontend and backend separated                                                                     | **Confirmed**                                                                                                        |
 | No Next.js, other frontend framework, other backend runtime, or TypeScript (unless approved later) | **Confirmed**                                                                                                        |
 | Database                                                                                           | **Confirmed (11 Dec 2026):** Supabase (hosted Postgres), used by the Express server only (§8)                        |
-| Data access library                                                                                | **Confirmed (15 Dec 2026):** Knex + `pg` in the Express server against Supabase Postgres                              |
+| Data access library                                                                                | **Confirmed (18 Dec 2026):** Prisma ORM in the Express server against Supabase Postgres                               |
 | Auth mechanism (§11)                                                                               | **Approved (11 Dec 2026):** Supabase Auth verifies credentials; Express issues an HttpOnly session cookie (Option D) |
 | Public-page SEO strategy (§6.2)                                                                    | **PENDING APPROVAL**                                                                                                 |
 | File storage provider (§12)                                                                        | **PENDING APPROVAL**                                                                                                 |
@@ -198,14 +198,14 @@ A pure client-rendered SPA exposes little content to non-JavaScript crawlers and
 | Flexible product specifications                                     | `JSONB` for variable attributes   | Native documents                                           |
 | Schema evolution                                                    | Migrations (explicit, reviewable) | Flexible but drift-prone                                   |
 | Unique, sequential quotation numbers                                | Sequences/constraints             | Requires counters/atomic ops                               |
-| Ecosystem for Express (pg, Knex, migrations)                        | Mature                            | Mature (Mongoose)                                          |
+| Ecosystem for Express (Prisma, migrations)                          | Mature                            | Mature (Mongoose)                                          |
 | Managed hosting availability                                        | Widely available                  | Widely available                                           |
 
-**Outcome:** the owner chose Supabase, which is hosted PostgreSQL, so the relational/decimal/`JSONB` reasoning above applies. Supabase usage rules: (1) only the Express server connects to the database; (2) the Supabase Data API (auto-generated REST/GraphQL) is **disabled**; (3) RLS stays enabled on every table as a second barrier; (4) separate Supabase projects for development, staging and production; (5) the pooled connection string is used from the server only; (6) migrations live in `server/src/db/migrations/` and are applied with a privileged role, not by clicking in the dashboard.
+**Outcome:** the owner chose Supabase, which is hosted PostgreSQL, so the relational/decimal/`JSONB` reasoning above applies. Supabase usage rules: (1) only the Express server connects to the database; (2) the Supabase Data API (auto-generated REST/GraphQL) is **disabled**; (3) RLS stays enabled on every table as a second barrier; (4) separate Supabase projects for development, staging and production; (5) the server-only database URL is used from the server only; (6) migrations live in `server/prisma/migrations/` and are applied with a privileged role, not by clicking in the dashboard.
 
-**Data access (Confirmed, 15 Dec 2026):** **Knex.js** with the `pg` PostgreSQL driver for server-side queries and migrations. This keeps SQL visible while providing query building and migration tooling without requiring TypeScript. Raw string-concatenated SQL is prohibited (`Rules.md`).
+**Data access (Confirmed, 18 Dec 2026):** **Prisma ORM** for server-side queries and migrations. Prisma schema and migrations live under `server/prisma/`; the generated client is used by the Express server. Raw string-concatenated SQL is prohibited (`Rules.md`).
 
-**Connection status:** Knex is initialized from the server-only `DATABASE_URL`; startup runs `SELECT 1` and does not listen if the check fails. Graceful shutdown closes the HTTP server and Knex pool. Owner-provided logs on 15 Dec 2026 show the database check succeeded, the server listened on `127.0.0.1:4000`, and `/api/v1/health` and `/api/v1/ready` returned HTTP 200. This is local runtime evidence, not proof of Supabase security hardening or migration readiness. The current `/ready` handler still reports `database: not_configured`, so it is not yet a database readiness check; URJ-021 remains open for that and the base migrations.
+**Connection status:** Prisma is initialized from the server-only `DATABASE_URL`; startup runs `SELECT 1` and does not listen if the check fails. Graceful shutdown disconnects Prisma. `/api/v1/ready` runs the same database probe and returns `database: ok` when it succeeds or a safe `503 SERVICE_UNAVAILABLE` response when it fails. The base migration is checked in under `server/prisma/migrations/` and enables RLS on all base tables. Live database migration and connection verification remain pending because the direct database host is IPv6-only in the current Windows environment.
 
 ## 9. Proposed data model and entity relationships
 
@@ -393,7 +393,7 @@ CI (Proposed, host-agnostic; example provider GitHub Actions): on every pull req
 | `express-rate-limit`                               | Abuse prevention                                            |
 | `zod`                                              | Request validation                                          |
 | `pino` (+ `pino-http`)                             | Structured logging                                          |
-| `knex` + `pg`                                      | DB access and migrations                                    |
+| `prisma` + `@prisma/client`                        | DB access and migrations                                    |
 | `@supabase/supabase-js` (server only)              | Supabase Auth admin/verification calls                      |
 | `cookie-parser`                                    | Read the session cookie                                     |
 | `multer` (or equivalent)                           | Multipart uploads                                           |
@@ -419,7 +419,7 @@ Any library not in this list needs a documented purpose before adoption (`Rules.
 | --- | -------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | 1   | Database                                                                               | Done: Supabase (D-01)                                     |
 | 2   | Auth mechanism                                                                         | Done: Supabase Auth + Express session cookie (D-02, D-03) |
-| 3   | Data access: Knex + pg                                                                 | Confirmed and connection locally verified (15 Dec 2026)  |
+| 3   | Data access: Prisma ORM                                                               | Confirmed (18 Dec 2026); live database connection pending |
 | 4   | SEO rendering: Option B + A                                                            | Pending approval                                          |
 | 5   | File storage provider and PDF engine                                                   | Pending approval                                          |
 | 6   | Email provider (custom SMTP is required for production, REQ-017); hosting/CI (REQ-016) | Pending                                                   |

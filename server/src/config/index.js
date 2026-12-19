@@ -55,6 +55,12 @@ function parseNonNegativeInteger(raw, name, defaultValue, problems) {
   return Number(raw);
 }
 
+function parsePositiveInteger(raw, name, defaultValue, problems) {
+  const value = parseNonNegativeInteger(raw, name, defaultValue, problems);
+  if (value < 1) problems.push(`${name} must be at least 1`);
+  return value;
+}
+
 function parseOrigins(raw, isProduction, problems) {
   if (!raw || !raw.trim()) {
     problems.push('CLIENT_ORIGIN is required (comma-separated origins)');

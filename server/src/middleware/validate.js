@@ -1,22 +1,27 @@
 import { ValidationError } from '../utils/errors.js';
 
 function validatePart(schema, value) {
-  if (!schema) return undefined;
+  if (!schema) return { data: value };
   const result = schema.safeParse(value);
-  if (result.success) return result.data;
+  if (result.success) return { data: result.data };
 
-  return result.error.issues.map((issue) => ({
-    field: issue.path.join('.') || undefined,
-    message: issue.message,
-  }));
+  return {
+    errors: result.error.issues.map((issue) => ({
+      field: issue.path.join('.') || undefined,
+      message: issue.message,
+    })),
+  };
 }
 
 export function validate({ body, query, params } = {}) {
   return (req, res, next) => {
+    const bodyResult = validatePart(body, req.body);
+    const queryResult = validatePart(query, req.query);
+    const paramsResult = validatePart(params, req.params);
     const details = [
-      validatePart(body, req.body),
-      validatePart(query, req.query),
-      validatePart(params, req.params),
+      bodyResult.errors,
+      queryResult.errors,
+      paramsResult.errors,
     ].flatMap((value) => value ?? []);
 
     if (details.length > 0) {
@@ -24,6 +29,7 @@ export function validate({ body, query, params } = {}) {
       return;
     }
 
+    if (body) req.body = bodyResult.data;
     next();
   };
 }
