@@ -1,6 +1,9 @@
 import { ConfigError, loadEnvFile, parseConfig } from './config/index.js';
 import { createLogger } from './utils/logger.js';
 import { createApp } from './app.js';
+import { createAuthService } from './modules/auth/authService.js';
+import { createAuthRoutes } from './modules/auth/routes.js';
+import { createSupabaseAuth } from './modules/auth/supabaseAuth.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -20,9 +23,22 @@ async function main() {
 
   const { default: db } = await import('./db/db.js');
   const logger = createLogger({ level: config.logLevel });
+  const authService = createAuthService({
+    db,
+    supabaseAuth: createSupabaseAuth(),
+    sessionIdleMinutes: config.sessionIdleMinutes,
+    sessionAbsoluteDays: config.sessionAbsoluteDays,
+  });
+  const authRoutes = createAuthRoutes({
+    authService,
+    sessionCookieName: config.sessionCookieName,
+    cookieSecure: config.cookieSecure,
+    sessionIdleMinutes: config.sessionIdleMinutes,
+  });
   const app = createApp({
     logger,
     db,
+    authRoutes,
     clientOrigins: config.clientOrigins,
     isProduction: config.isProduction,
     trustProxyHops: config.trustProxyHops,
