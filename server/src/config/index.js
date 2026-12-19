@@ -46,6 +46,12 @@ function parseNonNegativeInteger(raw, name, defaultValue, problems) {
     problems.push(`${name} must be a whole number`);
     return defaultValue;
   }
+
+  function parsePositiveInteger(raw, name, defaultValue, problems) {
+    const value = parseNonNegativeInteger(raw, name, defaultValue, problems);
+    if (value < 1) problems.push(`${name} must be at least 1`);
+    return value;
+  }
   return Number(raw);
 }
 
@@ -142,6 +148,40 @@ export function parseConfig(env = process.env) {
     problems.push('RATE_LIMIT_WINDOW_MS must be at least 1000');
   }
 
+  const sessionIdleMinutes = parsePositiveInteger(
+    env.SESSION_IDLE_MINUTES,
+    'SESSION_IDLE_MINUTES',
+    30,
+    problems,
+  );
+  const sessionAbsoluteDays = parsePositiveInteger(
+    env.SESSION_ABSOLUTE_DAYS,
+    'SESSION_ABSOLUTE_DAYS',
+    30,
+    problems,
+  );
+  const cookieSecure =
+    env.COOKIE_SECURE === undefined || env.COOKIE_SECURE === ''
+      ? isProduction
+      : env.COOKIE_SECURE.toLowerCase() === 'true';
+  if (
+    env.COOKIE_SECURE !== undefined &&
+    env.COOKIE_SECURE !== '' &&
+    !['true', 'false'].includes(env.COOKIE_SECURE.toLowerCase())
+  ) {
+    problems.push('COOKIE_SECURE must be true or false');
+  }
+
+  const sessionCookieName =
+    env.SESSION_COOKIE_NAME === undefined || env.SESSION_COOKIE_NAME === ''
+      ? '__Host-sid'
+      : env.SESSION_COOKIE_NAME;
+  if (!/^__Host-[A-Za-z0-9_-]+$/.test(sessionCookieName)) {
+    problems.push(
+      'SESSION_COOKIE_NAME must use the __Host- prefix and contain only letters, numbers, hyphens and underscores',
+    );
+  }
+
   if (problems.length > 0) throw new ConfigError(problems);
 
   return Object.freeze({
@@ -154,6 +194,10 @@ export function parseConfig(env = process.env) {
     trustProxyHops,
     rateLimitMax,
     rateLimitWindowMs,
+    sessionIdleMinutes,
+    sessionAbsoluteDays,
+    cookieSecure,
+    sessionCookieName,
   });
 }
 

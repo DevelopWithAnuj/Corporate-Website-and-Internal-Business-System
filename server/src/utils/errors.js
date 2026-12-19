@@ -47,3 +47,15 @@ export class CsrfError extends AppError {
     super({ statusCode: 403, code: 'CSRF_FAILED', message });
   }
 }
+
+export class UnauthorizedError extends AppError {
+  constructor(message = 'Authentication is required.') {
+    super({ statusCode: 401, code: 'UNAUTHORIZED', message });
+  }
+}
+
+export class ForbiddenError extends AppError {
+  constructor(message = 'You do not have permission.') {
+    super({ statusCode: 403, code: 'FORBIDDEN', message });
+  }
+}

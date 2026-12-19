@@ -35,6 +35,10 @@ test('accepts a valid configuration and applies defaults', () => {
   assert.equal(config.trustProxyHops, 1);
   assert.equal(config.rateLimitMax, 100);
   assert.equal(config.rateLimitWindowMs, 15 * 60 * 1000);
+  assert.equal(config.sessionIdleMinutes, 30);
+  assert.equal(config.sessionAbsoluteDays, 30);
+  assert.equal(config.cookieSecure, false);
+  assert.equal(config.sessionCookieName, '__Host-sid');
   assert.deepEqual([...config.clientOrigins], ['http://localhost:5173']);
 });
 
@@ -111,10 +115,18 @@ test('accepts security and rate-limit configuration', () => {
     TRUST_PROXY_HOPS: '2',
     RATE_LIMIT_MAX: '25',
     RATE_LIMIT_WINDOW_MS: '60000',
+    SESSION_IDLE_MINUTES: '45',
+    SESSION_ABSOLUTE_DAYS: '14',
+    COOKIE_SECURE: 'true',
+    SESSION_COOKIE_NAME: '__Host-custom',
   });
   assert.equal(config.trustProxyHops, 2);
   assert.equal(config.rateLimitMax, 25);
   assert.equal(config.rateLimitWindowMs, 60_000);
+  assert.equal(config.sessionIdleMinutes, 45);
+  assert.equal(config.sessionAbsoluteDays, 14);
+  assert.equal(config.cookieSecure, true);
+  assert.equal(config.sessionCookieName, '__Host-custom');
 });
 
 test('rejects invalid security and rate-limit configuration', () => {
@@ -123,10 +135,18 @@ test('rejects invalid security and rate-limit configuration', () => {
     TRUST_PROXY_HOPS: '11',
     RATE_LIMIT_MAX: '0',
     RATE_LIMIT_WINDOW_MS: '999',
+    SESSION_IDLE_MINUTES: '0',
+    SESSION_ABSOLUTE_DAYS: '-1',
+    COOKIE_SECURE: 'yes',
+    SESSION_COOKIE_NAME: 'sid',
   });
   assert.match(problems.join('\n'), /TRUST_PROXY_HOPS/);
   assert.match(problems.join('\n'), /RATE_LIMIT_MAX/);
   assert.match(problems.join('\n'), /RATE_LIMIT_WINDOW_MS/);
+  assert.match(problems.join('\n'), /SESSION_IDLE_MINUTES/);
+  assert.match(problems.join('\n'), /SESSION_ABSOLUTE_DAYS/);
+  assert.match(problems.join('\n'), /COOKIE_SECURE/);
+  assert.match(problems.join('\n'), /SESSION_COOKIE_NAME/);
 });
 
 test('loadEnvFile reads a file when it exists and ignores a missing file', () => {

@@ -14,6 +14,7 @@ export function createApp({
   logger,
   db,
   routes,
+  authRoutes,
   clientOrigins,
   isProduction,
   trustProxyHops = 1,
@@ -45,6 +46,7 @@ export function createApp({
   app.use(security.requestLimiter);
 
   app.use('/api/v1', routes ?? createRoutes({ db }));
+  if (authRoutes) app.use('/api/v1/auth', authRoutes);
 
   app.use(notFound);
   app.use(errorHandler(logger));
