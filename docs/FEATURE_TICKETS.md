@@ -28,19 +28,20 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-001 — Repository bootstrap and `Memory.md`
 
+- **Implementation status (21 Dec 2026):** Complete. Root tooling and documentation are present; `.gitignore`, `.env.example`, `.nvmrc`, `README.md`, and `docs/Memory.md` meet the ticket acceptance criteria. Ignore patterns for env files, dependencies, build output, logs, uploads, dumps and private keys were rechecked, and no real secret findings were found in the repository secret-pattern scan recorded in `docs/Memory.md`.
 - **Priority:** P0 · **Milestone/Phase:** M1 / 1 · **Effort:** 0.5–1 day
 - **Description:** Initialise the repository structure, root tooling files and project memory log.
 - **Business purpose:** Gives every later ticket a consistent, safe starting point.
 - **Prerequisites:** Documents 01–07 approved; first implementation ticket approved by the client/owner.
 - **Files/modules:** `.gitignore`, `.env.example` (placeholders only), `README.md`, `.nvmrc`, `.editorconfig`, `docs/Memory.md`, empty `client/`, `server/` folders.
 - **Implementation requirements:** `.gitignore` excludes env files, `node_modules`, builds, uploads, logs, DB dumps. `README.md` explains purpose, prerequisites, how to run (filled as tickets land), link to `docs/`. `.env.example` lists variables from Architecture §15 with placeholders. Create `Memory.md` with the fields required by the brief (current phase, completed tickets, current ticket/files, approved decisions, known bugs/blockers, pending client decisions, next action, latest verification results). Pin Node LTS version in `.nvmrc`.
-- **Acceptance criteria:** Fresh clone shows documented structure; no secret-like values in `.env.example`; `Memory.md` exists and lists URJ-001 as current; branch protection/PR template notes documented.
+- **Acceptance criteria:** Fresh clone shows documented structure; no secret-like values in `.env.example`; `Memory.md` exists and records URJ-001 as complete; branch protection/PR template notes documented.
 - **Required tests:** Manual check that `git status` ignores `.env` and `node_modules`; secret-pattern scan of repository shows none.
 - **Definition of Done:** Global + `Memory.md` accurately reflects state.
 
 ### URJ-002 — Client scaffold (Vite + React + Tailwind + lint/format)
 
-- **Implementation status (13 Dec 2026):** Implemented and verified locally. Dependencies, scripts, lockfile, lint/format configuration and placeholder app are in place.
+- **Implementation status (21 Dec 2026):** Complete. The React/Vite/Tailwind client scaffold exists; client tests pass 24/24, lint passes, and the production build passes.
 - **Priority:** P0 · **Milestone/Phase:** M1 / 1 · **Effort:** 1–2 days
 - **Description:** Create the `client/` app with Vite, React (JavaScript), Tailwind CSS, ESLint, Prettier.
 - **Business purpose:** Establish the approved frontend foundation.
@@ -53,7 +54,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-003 — Server scaffold (Express app, config, health, error handling)
 
-- **Implementation status (13 Dec 2026):** Implemented and verified locally. Express app/server split, config validation, request IDs, logging, health/readiness routes, standard errors and graceful shutdown are in place.
+- **Implementation status (21 Dec 2026):** Complete. The Express app/server split, validated config, health/readiness routes, standard error handling and request middleware are implemented. Server tests pass 94/94, lint passes, and the syntax build check passes. Earlier runtime evidence is recorded in `docs/Memory.md`.
 - **Priority:** P0 · **Milestone/Phase:** M1 / 1 · **Effort:** 1–2 days
 - **Description:** Create `server/` with `app.js`/`server.js` split, validated config, request ID, logging, health endpoints, central error handler, standard response helpers.
 - **Business purpose:** Establish the approved backend foundation and API conventions.
@@ -133,11 +134,12 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-009 — Design tokens and Tailwind theme
 
+- **Implementation status (19 Dec 2026):** Implemented locally using Tailwind CSS v4's CSS-first theme mapping, with a development-only token showcase, self-hosted SIL OFL font subsets, and automated WCAG contrast tests. The recorded text pairs meet 4.5:1 and control-border pairs meet 3:1; see Frontend Spec §4. Ticket acceptance checks are verified locally; global review/merge remains pending.
 - **Priority:** P0 · **Milestone/Phase:** M2 / 2 · **Effort:** 1–1.5 days
 - **Description:** Implement colour, typography, spacing and radius tokens as CSS variables mapped into Tailwind; self-host fonts.
 - **Business purpose:** Consistent branding and easy rebrand when assets arrive.
 - **Prerequisites:** URJ-002; brand assets if available (else provisional tokens per Frontend Spec §4).
-- **Files/modules:** `client/src/styles/tokens.css`, `tailwind.config.js`, font files, a token showcase route (dev only).
+- **Files/modules:** `client/src/styles/tokens.css`, `client/src/styles/index.css`, `client/public/fonts/`, `client/src/dev/TokenShowcase.jsx`, `client/src/App.jsx`.
 - **Implementation requirements:** No raw hex in components; measure contrast of token pairs and adjust; fonts `font-display: swap`; dark mode not required.
 - **Acceptance criteria:** Token showcase renders; recorded contrast results meet AA for text pairs; changing a token updates the showcase.
 - **Required tests:** Contrast check results recorded; build passes.
@@ -145,6 +147,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-010 — Base UI component library
 
+- **Implementation status (20 Dec 2026):** Implemented locally with Button, Input, Textarea, Select, Checkbox, FormField, Card, Badge/StatusPill, Alert/Toast, Modal, Spinner, Skeleton, EmptyState, ErrorState, Table/Pagination primitives and a development component showcase. Component interaction, ARIA, modal focus/Escape, pagination and axe showcase checks pass locally; global review/merge remains pending.
 - **Priority:** P0 · **Milestone/Phase:** M2 / 2 · **Effort:** 3–5 days
 - **Description:** Build Button, Input, Textarea, Select, Checkbox, FormField, Card, Badge/StatusPill, Alert/Toast, Modal, Spinner, Skeleton, EmptyState, ErrorState, Table/Pagination primitives.
 - **Business purpose:** Reuse and accessibility across public and staff UIs.
@@ -157,6 +160,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-011 — Public layout: header, mobile navigation, footer
 
+- **Implementation status (20 Dec 2026):** Implemented locally with `PublicLayout`, skip link, responsive header, data-driven Products disclosure, full-height mobile drawer, scroll locking, Escape/focus restoration, configured-only contact/social/footer values and supplied favicon/logo usage. Browser checks at 360/768/1024/1280 and component/axe tests pass locally; the full-name wordmark is `URJAVYA POWER PRIVATE LIMITED`. Global review/merge remains pending.
 - **Priority:** P0 · **Milestone/Phase:** M2 / 2 · **Effort:** 2–3 days
 - **Description:** Implement `PublicLayout` with skip link, responsive header/menu, Products dropdown (data-driven placeholder until API exists), footer.
 - **Business purpose:** Navigation backbone of the public site.
@@ -324,6 +328,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-023 — Authentication API (Supabase verification + Express sessions)
 
+- **Implementation status (19 Dec 2026):** Core local implementation includes Supabase credential verification, active-profile checks, Secure `__Host-` cookies, atomic 15-minute token rotation with 10-second parallel-request grace, persistent reuse detection/revocation, idle/absolute expiry, office-friendly account/IP progressive delays (owner-approved), and redacted auth audit writes. Server tests pass 59/59; live migration/database-backed verification and the remaining acceptance checks are still pending. This ticket is not Done.
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 3–4 days
 - **Description:** Login, logout, `GET /auth/me`, per-device sessions with rotation, reuse detection, idle and absolute expiry, throttling.
 - **Business purpose:** Secure staff access with immediate revocation and no token in the browser.
@@ -336,6 +341,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-024 — RBAC middleware and permission map
 
+- **Implementation status (19 Dec 2026):** Provisional server-side permission matrix, deny-by-default `authorize(permission)`, session authentication middleware, own/team/all query-scope helpers, and a route registry that rejects protected routes without a known permission are implemented locally. Tests cover every role/permission pair in the implemented matrix, route declaration failures, and 401/403/allowed access. The client roles matrix remains provisional (REQ-015); owner review and live database integration remain pending. Not Done.
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 1.5–2.5 days · **⚠ uncertain** (matrix pending REQ-015)
 - **Description:** Single permission map, `authorize(permission)` middleware, scope helpers (own/team/all), startup check that non-public routes declare permissions.
 - **Business purpose:** Enforce access rules on the backend.
@@ -348,6 +354,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-025 — Audit log service
 
+- **Implementation status (19 Dec 2026):** Redacted audit writes, keyed IP hashes, paginated/filterable audit reads, and an `audit:read`-protected endpoint for Super Admin/Administrator are implemented locally. User-management audit events are included in the URJ-027 service. The Prisma grants are append-only for `app_role`; migration and read/write behavior still require live database verification. Not Done.
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 1–1.5 days
 - **Description:** `auditService.record()` with redaction, request ID, actor, entity; read endpoint for authorised roles.
 - **Business purpose:** Traceability of sensitive actions.
@@ -360,6 +367,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-026 — Super Admin bootstrap script
 
+- **Implementation status (19 Dec 2026):** One-time CLI bootstrap, 12-character minimum password validation, transactional advisory lock, duplicate-active-admin refusal with explicit override, Supabase-user/profile compensation, and required audit write implemented locally. Unit tests cover success, refusal/override, invalid password and partial-failure compensation. Live database/Supabase execution remains unverified; not Done.
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 0.5–1 day
 - **Description:** One-time CLI script that creates the first Super Admin (Supabase user via admin API plus the `profiles` row).
 - **Business purpose:** Safe initial access without default credentials.
@@ -372,12 +380,13 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-027 — User management API (invites, roles, disable)
 
+- **Implementation status (19 Dec 2026):** Local API/service work provides user invite/list/profile update/role change/disable, invite resend and acceptance, Admin/Super Admin role restrictions, last-active-Super-Admin protection, session revocation, redacted audit events, and administrator-generated Supabase recovery links. Invite tokens are stored hashed and delivered in the URL fragment; the owner selected a one-hour lifetime (D-12). Unit/API tests cover role denial, invite expiry/reuse, audit failure compensation, and disabling pending invites. This is not Done: email delivery/custom SMTP, frontend acceptance/reset pages, complete role-by-endpoint integration coverage, and live Supabase/Postgres verification remain pending.
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 2.5–3.5 days
 - **Description:** Invite, list, update, disable users; role assignment rules; admin-initiated recovery.
 - **Business purpose:** Staff onboarding and offboarding without public sign-up.
 - **Prerequisites:** URJ-024, URJ-025, URJ-023.
 - **Files/modules:** `server/src/modules/users/*`, `/auth/accept-invite`.
-- **Implementation requirements:** Create the Supabase user through the admin API and the `profiles` row as one service with compensation/reconcile; one-time invite link with short expiry; link users by UUID, never by email; privilege-escalation rules (Security §6); cannot disable the last Super Admin; disabling sets `is_active=false`, bans the Supabase user and revokes all sessions; all changes audited; role never read from `user_metadata`.
+- **Implementation requirements:** Create the Supabase user through the admin API and the `profiles` row as one service with compensation/reconcile; one-time invite link with the approved one-hour expiry; link users by UUID, never by email; privilege-escalation rules (Security §6); cannot disable the last Super Admin; disabling sets `is_active=false`, bans the Supabase user and revokes all sessions (including revoking an unaccepted invite); all changes audited; role never read from `user_metadata`. Until custom SMTP is configured, the API returns the one-time invite/recovery URL to the authorized caller; distribute it only through a trusted channel.
 - **Acceptance criteria:** Matrix rules enforced via the API; Administrator cannot create or modify a Super Admin; invite works once and expires; disabled user loses access immediately.
 - **Required tests:** Integration tests per role for each endpoint including escalation attempts, invite reuse/expiry, and failure between the two creation steps.
 - **Definition of Done:** Global + security checklist.

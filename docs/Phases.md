@@ -62,7 +62,7 @@ Phase 2 (front-end only) and Phase 3 (backend) can run concurrently with two dev
 
 ## Phase 1 — Architecture, repository setup and development foundation
 
-**Implementation status (16 Dec 2026):** URJ-001 through URJ-005 are implemented; URJ-004 and URJ-005 are merged to `main`. URJ-005's green PR and post-merge checks passed, and its intentional-failure PR was blocked by the active required-check ruleset, then closed without merging.
+**Implementation status (21 Dec 2026):** URJ-001, URJ-002 and URJ-003 are complete. URJ-004 and URJ-005 are complete and merged to `main`. Current client tests/lint/build and server tests/lint/build pass. URJ-005's green PR and post-merge checks passed, and its intentional-failure PR was blocked by the active required-check ruleset, then closed without merging.
 
 - **Objective:** A working, tested, linted skeleton of the approved stack with CI.
 - **Scope:** Repository, client/server scaffolds, config, health, error handling, tests, CI.
@@ -77,6 +77,7 @@ Phase 2 (front-end only) and Phase 3 (backend) can run concurrently with two dev
 
 ## Phase 2 — Design system and public website
 
+- **Implementation status (20 Dec 2026):** URJ-009 through URJ-011 are implemented locally. URJ-009 contrast/font/showcase checks, URJ-010 component/ARIA/axe checks, and URJ-011 responsive public-shell/menu/footer checks pass; global review/merge remains pending. Routing and public pages (URJ-012 onward) are next.
 - **Objective:** A professional, accessible, responsive public site built from reusable components.
 - **Scope:** Design tokens, base components, layouts, routing/SEO foundation, API client, Home, About, Leadership, Awards & Certificates, Contact UI.
 - **Required tickets:** URJ-009, 010, 011, 012, 013, 014, 015, 018, 071 (P0); URJ-016, 017, 019 (P1).
@@ -90,6 +91,7 @@ Phase 2 (front-end only) and Phase 3 (backend) can run concurrently with two dev
 
 ## Phase 3 — Database, authentication and permissions
 
+- **Implementation status (19 Dec 2026):** URJ-023–027 have local implementations and passing automated tests for session security, provisional RBAC, audit handling, bootstrap, and user lifecycle APIs. None are Done: live DB/Auth verification and ticket-specific acceptance remain pending; URJ-028–030 are not implemented. SMTP delivery and frontend invite/recovery flows remain pending. Phase 3 exit conditions are unmet.
 - **Objective:** Secure staff access with enforced role-based permissions and audit trail.
 - **Scope:** Supabase project setup and hardening (sign-ups off, Data API off, RLS on, new keys), migrations, security middleware, Supabase-backed authentication with Express per-device sessions, RBAC, audit logs, super admin bootstrap, invite-based user management, staff dashboard shell, password recovery.
 - **Required tickets:** URJ-020, 021, 022, 023, 024, 025, 026, 027, 028, 029 (P0); URJ-030 (P1).
