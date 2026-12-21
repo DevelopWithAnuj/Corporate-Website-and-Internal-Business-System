@@ -6,7 +6,7 @@ Concise progress record. Do not copy other documents into it; link to them. Upda
 
 ## Current project phase
 
-**Phase 3: Database, authentication and permissions** (`docs/Phases.md`) is in progress. URJ-023–027 have local implementations but remain incomplete pending acceptance and live Supabase verification; URJ-028–030 remain.
+**Phase 3: Database, authentication and permissions** (`docs/Phases.md`) is in progress. URJ-023–030 have local implementations, but live Supabase migration/database verification, production SMTP and owner acceptance remain pending.
 
 ## Completed ticket IDs
 
@@ -73,7 +73,7 @@ Content and brand: REQ-006 permissions to use reference-company content/branding
 
 ## Next recommended action
 
-**Phase 3 local implementation:** URJ-023–030 are implemented locally and covered by passing unit/integration/component tests. Remaining live dependencies are database migration/connection, Supabase Auth recovery, custom SMTP delivery and owner acceptance. Continue with URJ-012 public routing/SEO, then the remaining Phase 2 public pages.
+**Phase 3 local implementation:** URJ-023–030 are implemented locally and covered by passing unit/integration/component tests. Custom SMTP is configured and verified through Mailtrap sandbox; server-side invite/recovery email delivery uses Nodemailer. Remaining live dependencies are database migration/connection, Supabase Auth recovery and owner acceptance. Continue with URJ-012 public routing/SEO, then the remaining Phase 2 public pages.
 
 **URJ-022 security middleware is implemented.** The Express API now uses Helmet headers, exact-origin CORS, fail-closed Origin/Referer and custom-header CSRF checks, configurable trusted-proxy hops, request rate limiting, and Zod validation middleware. Tests cover headers, CORS allow/deny, CSRF, rate limiting, validation, and database readiness.
 
@@ -81,7 +81,7 @@ Content and brand: REQ-006 permissions to use reference-company content/branding
 
 ## Latest verification and test results
 
-**URJ-028–030 local verification on 21 Dec 2026:** client tests passed 31/31, client lint/build passed, server tests passed 98/98, server lint/build passed and the client dependency audit reported 0 vulnerabilities. Verified flows cover login guards, 403 states, API envelope/network handling, no browser Supabase import, forgot-password enumeration-safe response, reset-password cookie clearing and reset session revocation. Live database, Supabase recovery email, SMTP delivery and owner acceptance remain unverified.
+**URJ-028–030 and SMTP verification on 21 Dec 2026:** client tests passed 31/31, client lint/build passed, server tests passed 100/100, server lint/build passed and server/client dependency audits reported 0 vulnerabilities. `npm run verify:smtp` passed with the Mailtrap sandbox. Live database migration, Supabase recovery email delivery and owner acceptance remain unverified.
 
 **URJ-001–003 final acceptance retest on 21 Dec 2026:** URJ-001 repository structure, ignore rules, environment template, documentation and secret-pattern controls are complete. URJ-002 client scaffold passed 24/24 tests, client lint and production build. URJ-003 server scaffold passed 94/94 tests, server lint and syntax build. No commit or merge was created; the ticket statuses were updated in documentation only.
 

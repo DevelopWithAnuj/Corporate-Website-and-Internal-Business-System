@@ -91,7 +91,7 @@ Phase 2 (front-end only) and Phase 3 (backend) can run concurrently with two dev
 
 ## Phase 3 — Database, authentication and permissions
 
-- **Implementation status (21 Dec 2026):** URJ-023–030 have local implementations and passing automated tests for session security, RBAC, audit handling, bootstrap, user lifecycle, frontend auth guards, staff shell, user management and password recovery. Live DB/Auth/SMTP verification, live migration execution and ticket-specific owner acceptance remain pending. Phase 3 exit conditions are not fully met until those live checks are complete.
+- **Implementation status (21 Dec 2026):** URJ-023–030 have local implementations and passing automated tests for session security, RBAC, audit handling, bootstrap, user lifecycle, frontend auth guards, staff shell, user management and password recovery. Mailtrap SMTP verification passes and server-side invite/recovery delivery is wired. Live DB/Auth migration execution and ticket-specific owner acceptance remain pending. Phase 3 exit conditions are not fully met until those live checks are complete.
 - **Objective:** Secure staff access with enforced role-based permissions and audit trail.
 - **Scope:** Supabase project setup and hardening (sign-ups off, Data API off, RLS on, new keys), migrations, security middleware, Supabase-backed authentication with Express per-device sessions, RBAC, audit logs, super admin bootstrap, invite-based user management, staff dashboard shell, password recovery.
 - **Required tickets:** URJ-020, 021, 022, 023, 024, 025, 026, 027, 028, 029 (P0); URJ-030 (P1).

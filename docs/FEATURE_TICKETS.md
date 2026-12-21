@@ -290,7 +290,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-020 — Supabase project setup, hardening and decision record
 
-- **Implementation status (17 Dec 2026):** Supabase Postgres connectivity is verified. Server-side Supabase configuration validation and a client-build secret scan are implemented. Screenshot evidence confirms dashboard organization `DevelopWithAnuj's Org` (developer), client/business owner `URJAVYA POWER PRIVATE LIMITED`, project `Corporate-Website-and-Internal-Business-System`, current Free plan, West EU (Ireland) (`eu-west-1`) region, and `No backups`. The owner supplied answers for planned ownership handover, Pro as the intended future plan, Mailtrap sandbox SMTP, local redirect `http://localhost:5173/auth/callback`, sign-ups, Data API, key types, and MFA. Live dashboard evidence for the remaining Security §21 settings, separate dev/staging projects, exact future paid plan, and production backup/PITR remains Pending; this ticket is not Done.
+- **Implementation status (21 Dec 2026):** Supabase configuration is present locally and Prisma schema validation passes. Direct migration deploy to `db.fvayikgvgjmjuxzvsjzw.supabase.co:5432` returns `P1001` from this Windows network; tested IPv4 Supabase pooler candidates were also unreachable. Screenshot evidence and server-side key checks remain recorded, while remaining live dashboard hardening and migration evidence is pending.
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 1.5–2.5 days · **⚠ uncertain** (project ownership, plan, region: REQ-031)
 - **Description:** Create the development Supabase project, apply the Security §21.1 configuration, and record the stack decision (Supabase DB + Auth, Prisma) in the architecture doc.
 - **Business purpose:** Safe, reproducible foundation for data and authentication.
@@ -420,7 +420,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-030 — Password reset and account recovery
 
-- **Implementation status (21 Dec 2026):** Implemented locally with enumeration-safe forgot/reset endpoints, Supabase recovery-link generation, reset-session revocation and audit writes. Unit/integration coverage passes 98/98; live SMTP delivery and recovery-link execution remain pending custom SMTP and reachable Supabase configuration.
+- **Implementation status (21 Dec 2026):** Implemented locally with enumeration-safe forgot/reset endpoints, Supabase recovery-link generation, reset-session revocation and audit writes. Mailtrap sandbox SMTP configuration is present, `npm run verify:smtp` passes, and invite/recovery emails use Nodemailer. Unit/integration coverage passes 100/100; live email delivery and recovery-link execution remain pending reachable Supabase configuration.
 - **Priority:** P1 · **Milestone/Phase:** M4 / 3 · **Effort:** 1.5–2.5 days · **⚠ uncertain** (custom SMTP, REQ-017)
 - **Description:** Forgot/reset flow using Supabase's reset email; the new password is set through Express so sessions are revoked.
 - **Business purpose:** Self-service recovery without exposing passwords.
