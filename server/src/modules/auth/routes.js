@@ -1,13 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { authenticateSession } from '../../middleware/authenticate.js';
 import { validate } from '../../middleware/validate.js';
-import { UnauthorizedError } from '../../utils/errors.js';
 import { sendSuccess } from '../../utils/respond.js';
-import {
-  buildSessionCookie,
-  clearSessionCookie,
-  parseCookies,
-} from './session.js';
+import { buildSessionCookie, clearSessionCookie } from './session.js';
+import { registerRoutes } from '../../routes/registry.js';
+import { PERMISSIONS } from './permissions.js';
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -19,60 +17,117 @@ export function createAuthRoutes({
   sessionCookieName,
   cookieSecure,
   sessionIdleMinutes,
+  userManagementService,
 }) {
   const router = Router();
+  const authenticate = authenticateSession({
+    authService,
+    sessionCookieName,
+    cookieSecure,
+    sessionIdleMinutes,
+  });
 
-  router.post(
-    '/login',
-    validate({ body: loginSchema }),
-    async (req, res, next) => {
-      try {
-        const result = await authService.login(
-          req.body.email,
-          req.body.password,
-        );
-        if (!result.ok) throw new UnauthorizedError();
+  return registerRoutes(
+    router,
+    [
+      {
+        method: 'POST',
+        path: '/login',
+        public: true,
+        handlers: [
+          validate({ body: loginSchema }),
+          async (req, res, next) => {
+            try {
+              const result = await authService.login(
+                req.body.email,
+                req.body.password,
+                { ip: req.ip, requestId: req.id },
+              );
+              if (!result.ok) {
+                return res.status(401).json({
+                  success: false,
+                  error: {
+                    code: 'UNAUTHORIZED',
+                    message: 'Invalid email or password.',
+                    requestId: req.id,
+                  },
+                });
+              }
 
-        res.setHeader(
-          'Set-Cookie',
-          buildSessionCookie({
-            name: sessionCookieName,
-            token: result.token,
-            secure: cookieSecure,
-            maxAgeSeconds: sessionIdleMinutes * 60,
+              res.setHeader(
+                'Set-Cookie',
+                buildSessionCookie({
+                  name: sessionCookieName,
+                  token: result.token,
+                  secure: cookieSecure,
+                  maxAgeSeconds: sessionIdleMinutes * 60,
+                }),
+              );
+              return sendSuccess(res, { profile: result.profile });
+            } catch (error) {
+              return next(error);
+            }
+          },
+        ],
+      },
+      {
+        method: 'POST',
+        path: '/accept-invite',
+        public: true,
+        handlers: [
+          validate({
+            body: z
+              .object({
+                token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+                password: z.string().min(12).max(128),
+              })
+              .strict(),
           }),
-        );
-        return sendSuccess(res, { profile: result.profile });
-      } catch (error) {
-        return next(error);
-      }
-    },
+          async (req, res, next) => {
+            try {
+              const result = await userManagementService.acceptInvite(
+                req.body,
+                { ip: req.ip, requestId: req.id },
+              );
+              res.setHeader('Cache-Control', 'no-store');
+              return sendSuccess(res, result);
+            } catch (error) {
+              return next(error);
+            }
+          },
+        ],
+      },
+      {
+        method: 'GET',
+        path: '/me',
+        permission: PERMISSIONS.AUTH_SESSION_SELF,
+        handlers: [
+          (req, res) => sendSuccess(res, { profile: req.auth.profile }),
+        ],
+      },
+      {
+        method: 'POST',
+        path: '/logout',
+        permission: PERMISSIONS.AUTH_SESSION_SELF,
+        handlers: [
+          async (req, res, next) => {
+            try {
+              await authService.logout(req.auth.token);
+              res.setHeader(
+                'Set-Cookie',
+                clearSessionCookie({
+                  name: sessionCookieName,
+                  secure: cookieSecure,
+                }),
+              );
+              return sendSuccess(res, { loggedOut: true });
+            } catch (error) {
+              return next(error);
+            }
+          },
+        ],
+      },
+    ],
+    { authenticate },
   );
-
-  router.get('/me', async (req, res, next) => {
-    try {
-      const token = parseCookies(req.get('cookie'))[sessionCookieName];
-      const profile = await authService.authenticate(token);
-      if (!profile) throw new UnauthorizedError();
-      return sendSuccess(res, { profile });
-    } catch (error) {
-      return next(error);
-    }
-  });
-
-  router.post('/logout', async (req, res, next) => {
-    try {
-      const token = parseCookies(req.get('cookie'))[sessionCookieName];
-      await authService.logout(token);
-      res.setHeader(
-        'Set-Cookie',
-        clearSessionCookie({ name: sessionCookieName, secure: cookieSecure }),
-      );
-      return sendSuccess(res, { loggedOut: true });
-    } catch (error) {
-      return next(error);
-    }
-  });
-
-  return router;
 }

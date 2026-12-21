@@ -5,14 +5,20 @@ import { createApp } from '../../src/app.js';
 import { createAuthRoutes } from '../../src/modules/auth/routes.js';
 import { silentLogger } from '../helpers.js';
 
-function createAuthApp(service) {
+function createAuthApp(
+  service,
+  userManagementService = {
+    acceptInvite: async () => ({ accepted: true }),
+  },
+) {
   return createApp({
     logger: silentLogger,
     authRoutes: createAuthRoutes({
       authService: service,
       sessionCookieName: '__Host-sid',
-      cookieSecure: false,
+      cookieSecure: true,
       sessionIdleMinutes: 30,
+      userManagementService,
     }),
   });
 }
@@ -42,6 +48,7 @@ test('POST /api/v1/auth/login sets an HttpOnly session cookie', async () => {
   assert.match(res.headers['set-cookie'][0], /__Host-sid=session-token/);
   assert.match(res.headers['set-cookie'][0], /HttpOnly/);
   assert.match(res.headers['set-cookie'][0], /SameSite=Strict/);
+  assert.match(res.headers['set-cookie'][0], /Secure/);
 });
 
 test('POST /api/v1/auth/login returns a generic unauthorized response', async () => {
@@ -56,7 +63,7 @@ test('POST /api/v1/auth/login returns a generic unauthorized response', async ()
 
   assert.equal(res.status, 401);
   assert.equal(res.body.error.code, 'UNAUTHORIZED');
-  assert.equal(res.body.error.message, 'Authentication is required.');
+  assert.equal(res.body.error.message, 'Invalid email or password.');
 });
 
 test('GET /api/v1/auth/me uses the session cookie', async () => {
@@ -64,10 +71,12 @@ test('GET /api/v1/auth/me uses the session cookie', async () => {
     authenticate: async (token) =>
       token === 'session-token'
         ? {
-            id: '11111111-1111-4111-8111-111111111111',
-            email: 'staff@example.com',
-            fullName: 'Staff Member',
-            role: 'admin',
+            profile: {
+              id: '11111111-1111-4111-8111-111111111111',
+              email: 'staff@example.com',
+              fullName: 'Staff Member',
+              role: 'admin',
+            },
           }
         : undefined,
   });
@@ -79,9 +88,64 @@ test('GET /api/v1/auth/me uses the session cookie', async () => {
   assert.equal(res.body.data.profile.role, 'admin');
 });
 
+test('GET /api/v1/auth/me requires an authenticated session', async () => {
+  const app = createAuthApp({ authenticate: async () => undefined });
+  const res = await request(app).get('/api/v1/auth/me');
+
+  assert.equal(res.status, 401);
+  assert.equal(res.body.error.code, 'UNAUTHORIZED');
+});
+
+test('GET /api/v1/auth/me rejects an unknown role', async () => {
+  const app = createAuthApp({
+    authenticate: async () => ({
+      profile: {
+        id: '11111111-1111-4111-8111-111111111111',
+        email: 'staff@example.com',
+        fullName: 'Staff Member',
+        role: 'unknown',
+      },
+    }),
+  });
+  const res = await request(app)
+    .get('/api/v1/auth/me')
+    .set('Cookie', '__Host-sid=session-token');
+
+  assert.equal(res.status, 403);
+  assert.equal(res.body.error.code, 'FORBIDDEN');
+});
+
+test('GET /api/v1/auth/me replaces the cookie when the session rotates', async () => {
+  const app = createAuthApp({
+    authenticate: async () => ({
+      token: 'rotated-token',
+      profile: {
+        id: '11111111-1111-4111-8111-111111111111',
+        email: 'staff@example.com',
+        fullName: 'Staff Member',
+        role: 'admin',
+      },
+    }),
+  });
+  const res = await request(app)
+    .get('/api/v1/auth/me')
+    .set('Cookie', '__Host-sid=session-token');
+
+  assert.equal(res.status, 200);
+  assert.match(res.headers['set-cookie'][0], /__Host-sid=rotated-token/);
+});
+
 test('POST /api/v1/auth/logout clears the session cookie', async () => {
   let revokedToken;
   const app = createAuthApp({
+    authenticate: async () => ({
+      profile: {
+        id: '11111111-1111-4111-8111-111111111111',
+        email: 'staff@example.com',
+        fullName: 'Staff Member',
+        role: 'admin',
+      },
+    }),
     logout: async (token) => {
       revokedToken = token;
     },
@@ -95,4 +159,33 @@ test('POST /api/v1/auth/logout clears the session cookie', async () => {
   assert.equal(res.status, 200);
   assert.equal(revokedToken, 'session-token');
   assert.match(res.headers['set-cookie'][0], /Max-Age=0/);
+});
+
+test('POST /api/v1/auth/accept-invite validates and does not cache invitation acceptance', async () => {
+  let accepted;
+  const app = createAuthApp(
+    {},
+    {
+      acceptInvite: async (input) => {
+        accepted = input;
+        return { accepted: true };
+      },
+    },
+  );
+  const res = await request(app)
+    .post('/api/v1/auth/accept-invite')
+    .set('Origin', 'http://localhost:5173')
+    .set('X-Requested-With', 'XMLHttpRequest')
+    .send({ token: 'a'.repeat(43), password: 'a-strong-password' });
+
+  assert.equal(res.status, 200);
+  assert.match(res.headers['cache-control'], /no-store/);
+  assert.equal(accepted.token, 'a'.repeat(43));
+
+  const invalid = await request(app)
+    .post('/api/v1/auth/accept-invite')
+    .set('Origin', 'http://localhost:5173')
+    .set('X-Requested-With', 'XMLHttpRequest')
+    .send({ token: 'short', password: 'a-strong-password' });
+  assert.equal(invalid.status, 400);
 });

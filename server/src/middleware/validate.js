@@ -30,6 +30,8 @@ export function validate({ body, query, params } = {}) {
     }
 
     if (body) req.body = bodyResult.data;
+    if (query) req.validatedQuery = queryResult.data;
+    if (params) req.validatedParams = paramsResult.data;
     next();
   };
 }

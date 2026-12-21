@@ -15,6 +15,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate deploy",
     "prisma:validate": "prisma validate",
+    "bootstrap:super-admin": "node scripts/create-super-admin.js",
     "check:client-secret": "npm --prefix ../client run build && node scripts/check-client-secret.js",
     "lint": "eslint .",
     "format": "prettier --write .",

@@ -1,23 +1,52 @@
 import { createSessionToken, hashSessionToken } from './session.js';
 
+const ROTATION_INTERVAL_MS = 15 * 60 * 1000;
+const ROTATION_GRACE_MS = 10 * 1000;
+
+function toProfile(user) {
+  return {
+    id: user.id,
+    email: user.email,
+    fullName: user.fullName,
+    role: user.role,
+  };
+}
+
 export function createAuthService({
   db,
   supabaseAuth,
+  loginThrottle,
+  auditService,
   sessionIdleMinutes,
   sessionAbsoluteDays,
+  now = () => new Date(),
 }) {
-  const now = () => new Date();
-
   return Object.freeze({
-    async login(email, password) {
+    async login(email, password, context = {}) {
+      await loginThrottle.delay(email, context.ip ?? 'unknown');
       const authResult = await supabaseAuth.signIn(email, password);
-      if (!authResult.user) return { ok: false };
 
-      const profile = await db.profile.findUnique({
-        where: { id: authResult.user.id },
+      const profile = await db.profile.findFirst({
+        where: { email: { equals: email.trim(), mode: 'insensitive' } },
       });
-      if (!profile || !profile.isActive) return { ok: false };
+      if (
+        !authResult.user ||
+        !profile ||
+        profile.id !== authResult.user.id ||
+        !profile.isActive
+      ) {
+        await loginThrottle.recordFailure(email, context.ip ?? 'unknown');
+        await auditService.record({
+          action: 'auth.login.failure',
+          entityType: 'auth',
+          ip: context.ip,
+          requestId: context.requestId,
+          after: { identifierHash: loginThrottle.identifierHash(email) },
+        });
+        return { ok: false };
+      }
 
+      await loginThrottle.clearIdentifier(email);
       const token = createSessionToken();
       const createdAt = now();
       const idleExpiresAt = new Date(
@@ -42,25 +71,43 @@ export function createAuthService({
         where: { id: profile.id },
         data: { lastLoginAt: createdAt },
       });
+      try {
+        await auditService.record({
+          actorUserId: profile.id,
+          action: 'auth.login.success',
+          entityType: 'auth',
+          entityId: profile.id,
+          ip: context.ip,
+          requestId: context.requestId,
+        });
+      } catch (error) {
+        await db.session.updateMany({
+          where: { tokenHash: hashSessionToken(token), revokedAt: null },
+          data: { revokedAt: now() },
+        });
+        throw error;
+      }
 
-      return {
-        ok: true,
-        token,
-        profile: {
-          id: profile.id,
-          email: profile.email,
-          fullName: profile.fullName,
-          role: profile.role,
-        },
-      };
+      return { ok: true, token, profile: toProfile(profile) };
     },
 
-    async authenticate(token) {
+    async authenticate(token, context = {}) {
       if (!token) return undefined;
-      const session = await db.session.findUnique({
-        where: { tokenHash: hashSessionToken(token) },
+      const tokenHash = hashSessionToken(token);
+      let session = await db.session.findUnique({
+        where: { tokenHash },
         include: { user: true },
       });
+      let isCurrentToken = Boolean(session);
+      let tokenHistory;
+
+      if (!session) {
+        tokenHistory = await db.sessionTokenHistory.findUnique({
+          where: { tokenHash },
+          include: { session: { include: { user: true } } },
+        });
+        session = tokenHistory?.session;
+      }
       if (!session || session.revokedAt) return undefined;
 
       const current = now();
@@ -69,35 +116,171 @@ export function createAuthService({
         session.absoluteExpiresAt <= current ||
         !session.user.isActive
       ) {
-        await db.session.update({
-          where: { id: session.id },
+        await db.session.updateMany({
+          where: { id: session.id, revokedAt: null },
           data: { revokedAt: current },
         });
         return undefined;
       }
 
-      await db.session.update({
-        where: { id: session.id },
+      if (!isCurrentToken) {
+        if (!tokenHistory || tokenHistory.validUntil <= current) {
+          await db.session.updateMany({
+            where: { id: session.id, revokedAt: null },
+            data: { revokedAt: current },
+          });
+          await auditService.record({
+            actorUserId: session.userId,
+            action: 'auth.session.reuse',
+            entityType: 'session',
+            entityId: session.id,
+            ip: context.ip,
+            requestId: context.requestId,
+            after: { tokenHashPrefix: tokenHash.slice(0, 12) },
+          });
+          return undefined;
+        }
+
+        const accepted = await db.session.updateMany({
+          where: {
+            id: session.id,
+            revokedAt: null,
+            idleExpiresAt: { gt: current },
+            absoluteExpiresAt: { gt: current },
+          },
+          data: {
+            lastUsedAt: current,
+            idleExpiresAt: new Date(
+              Math.min(
+                current.getTime() + sessionIdleMinutes * 60 * 1000,
+                session.absoluteExpiresAt.getTime(),
+              ),
+            ),
+          },
+        });
+        if (accepted.count === 0) return undefined;
+        return { profile: toProfile(session.user) };
+      }
+
+      const lastRotationAt = session.prevValidUntil
+        ? session.prevValidUntil.getTime() - ROTATION_GRACE_MS
+        : session.createdAt.getTime();
+      const shouldRotate =
+        current.getTime() - lastRotationAt >= ROTATION_INTERVAL_MS;
+      if (shouldRotate) {
+        const nextToken = createSessionToken();
+        const nextHash = hashSessionToken(nextToken);
+        const nextIdleExpiry = new Date(
+          Math.min(
+            current.getTime() + sessionIdleMinutes * 60 * 1000,
+            session.absoluteExpiresAt.getTime(),
+          ),
+        );
+        const graceUntil = new Date(current.getTime() + ROTATION_GRACE_MS);
+        const rotated = await db.$queryRaw`
+          WITH grace AS (
+            SELECT ${graceUntil}::timestamptz AS "valid_until"
+          ),
+          rotated AS (
+            UPDATE "sessions"
+            SET "prev_hash" = "token_hash",
+                "prev_valid_until" = grace."valid_until",
+                "token_hash" = ${nextHash},
+                "last_used_at" = ${current},
+                "idle_expires_at" = ${nextIdleExpiry}
+            FROM grace
+            WHERE "sessions"."id" = ${session.id}::uuid
+              AND "sessions"."token_hash" = ${tokenHash}
+              AND "sessions"."revoked_at" IS NULL
+              AND "sessions"."idle_expires_at" > ${current}
+              AND "sessions"."absolute_expires_at" > ${current}
+            RETURNING "sessions"."id", "sessions"."token_hash"
+          ),
+          archived AS (
+            INSERT INTO "session_token_history" ("session_id", "token_hash", "valid_until")
+            SELECT rotated."id", rotated."token_hash", grace."valid_until"
+            FROM rotated CROSS JOIN grace
+            ON CONFLICT ("token_hash") DO NOTHING
+            RETURNING "token_hash"
+          )
+          SELECT rotated."id"
+          FROM rotated
+          LEFT JOIN archived ON archived."token_hash" = rotated."token_hash"
+        `;
+
+        if (rotated.length > 0) {
+          return { profile: toProfile(session.user), token: nextToken };
+        }
+
+        const currentHistory = await db.sessionTokenHistory.findUnique({
+          where: { tokenHash },
+          include: { session: { include: { user: true } } },
+        });
+        const currentSession = currentHistory?.session;
+        if (
+          currentSession &&
+          currentHistory.validUntil > current &&
+          !currentSession.revokedAt &&
+          currentSession.user.isActive
+        ) {
+          return { profile: toProfile(currentSession.user) };
+        }
+        return undefined;
+      }
+
+      const updated = await db.session.updateMany({
+        where: {
+          id: session.id,
+          tokenHash,
+          revokedAt: null,
+          idleExpiresAt: { gt: current },
+          absoluteExpiresAt: { gt: current },
+        },
         data: {
           lastUsedAt: current,
           idleExpiresAt: new Date(
-            current.getTime() + sessionIdleMinutes * 60 * 1000,
+            Math.min(
+              current.getTime() + sessionIdleMinutes * 60 * 1000,
+              session.absoluteExpiresAt.getTime(),
+            ),
           ),
         },
       });
+      if (updated.count > 0) return { profile: toProfile(session.user) };
 
-      return {
-        id: session.user.id,
-        email: session.user.email,
-        fullName: session.user.fullName,
-        role: session.user.role,
-      };
+      const racedHistory = await db.sessionTokenHistory.findUnique({
+        where: { tokenHash },
+        include: { session: { include: { user: true } } },
+      });
+      const racedRotation = racedHistory?.session;
+      if (
+        racedRotation &&
+        racedHistory.validUntil > current &&
+        !racedRotation.revokedAt &&
+        racedRotation.user.isActive
+      ) {
+        return { profile: toProfile(racedRotation.user) };
+      }
+      return undefined;
     },
 
     async logout(token) {
       if (!token) return;
+      const tokenHash = hashSessionToken(token);
+      const activeSession = await db.session.findUnique({
+        where: { tokenHash },
+        select: { id: true },
+      });
+      const historicalToken = activeSession
+        ? null
+        : await db.sessionTokenHistory.findUnique({
+            where: { tokenHash },
+            select: { sessionId: true },
+          });
+      const sessionId = activeSession?.id ?? historicalToken?.sessionId;
+      if (!sessionId) return;
       await db.session.updateMany({
-        where: { tokenHash: hashSessionToken(token), revokedAt: null },
+        where: { id: sessionId, revokedAt: null },
         data: { revokedAt: now() },
       });
     },

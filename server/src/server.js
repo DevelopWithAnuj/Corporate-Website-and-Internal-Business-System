@@ -1,9 +1,15 @@
+import { createHmac } from 'node:crypto';
 import { ConfigError, loadEnvFile, parseConfig } from './config/index.js';
 import { createLogger } from './utils/logger.js';
 import { createApp } from './app.js';
 import { createAuthService } from './modules/auth/authService.js';
 import { createAuthRoutes } from './modules/auth/routes.js';
 import { createSupabaseAuth } from './modules/auth/supabaseAuth.js';
+import { createLoginThrottle } from './modules/auth/loginThrottle.js';
+import { createAuditService } from './services/audit.js';
+import { createAuditRoutes } from './modules/audit/routes.js';
+import { createUserManagementService } from './modules/users/userManagementService.js';
+import { createUserRoutes } from './modules/users/routes.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -23,13 +29,48 @@ async function main() {
 
   const { default: db } = await import('./db/db.js');
   const logger = createLogger({ level: config.logLevel });
+  const loginThrottle = createLoginThrottle({
+    db,
+    key: process.env.SUPABASE_SECRET_KEY,
+  });
+  const auditService = createAuditService({
+    db,
+    hashIp: (ip) =>
+      createHmac('sha256', process.env.SUPABASE_SECRET_KEY)
+        .update(ip)
+        .digest('hex'),
+  });
+  const supabaseAuth = createSupabaseAuth();
   const authService = createAuthService({
     db,
-    supabaseAuth: createSupabaseAuth(),
+    supabaseAuth,
+    loginThrottle,
+    auditService,
     sessionIdleMinutes: config.sessionIdleMinutes,
     sessionAbsoluteDays: config.sessionAbsoluteDays,
   });
+  const userManagementService = createUserManagementService({
+    db,
+    supabaseAdmin: supabaseAuth,
+    auditService,
+    clientOrigins: config.clientOrigins,
+  });
   const authRoutes = createAuthRoutes({
+    authService,
+    sessionCookieName: config.sessionCookieName,
+    cookieSecure: config.cookieSecure,
+    sessionIdleMinutes: config.sessionIdleMinutes,
+    userManagementService,
+  });
+  const userRoutes = createUserRoutes({
+    userManagementService,
+    authService,
+    sessionCookieName: config.sessionCookieName,
+    cookieSecure: config.cookieSecure,
+    sessionIdleMinutes: config.sessionIdleMinutes,
+  });
+  const auditRoutes = createAuditRoutes({
+    auditService,
     authService,
     sessionCookieName: config.sessionCookieName,
     cookieSecure: config.cookieSecure,
@@ -39,6 +80,8 @@ async function main() {
     logger,
     db,
     authRoutes,
+    userRoutes,
+    auditRoutes,
     clientOrigins: config.clientOrigins,
     isProduction: config.isProduction,
     trustProxyHops: config.trustProxyHops,

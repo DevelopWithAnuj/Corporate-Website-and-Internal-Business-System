@@ -37,11 +37,29 @@ model Profile {
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  sessions  Session[]
-  auditLogs AuditLog[] @relation("AuditActor")
-  files     File[]     @relation("FileUploader")
+  sessions        Session[]
+  auditLogs       AuditLog[]   @relation("AuditActor")
+  files           File[]       @relation("FileUploader")
+  receivedInvites UserInvite[] @relation("InviteRecipient")
+  createdInvites  UserInvite[] @relation("InviteCreator")
 
   @@map("profiles")
+}
+
+model UserInvite {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String    @unique @map("user_id") @db.Uuid
+  user       Profile   @relation("InviteRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  createdBy  String    @map("created_by") @db.Uuid
+  creator    Profile   @relation("InviteCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  acceptedAt DateTime? @map("accepted_at") @db.Timestamptz(6)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([expiresAt])
+  @@map("user_invites")
 }
 
 model Session {
@@ -59,8 +77,32 @@ model Session {
   ipHash            String?   @map("ip_hash")
   revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(6)
 
+  tokenHistory SessionTokenHistory[]
+
   @@index([userId])
   @@map("sessions")
+}
+
+model SessionTokenHistory {
+  tokenHash  String   @id @map("token_hash")
+  sessionId  String   @map("session_id") @db.Uuid
+  session    Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  validUntil DateTime @map("valid_until") @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([sessionId])
+  @@map("session_token_history")
+}
+
+model AuthLoginAttempt {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  identifierHash String   @map("identifier_hash")
+  ipHash         String   @map("ip_hash")
+  failedAt       DateTime @default(now()) @map("failed_at") @db.Timestamptz(6)
+
+  @@index([identifierHash, failedAt])
+  @@index([ipHash, failedAt])
+  @@map("auth_login_attempts")
 }
 
 model AuditLog {
@@ -69,7 +111,7 @@ model AuditLog {
   actor       Profile? @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
   action      String
   entityType  String   @map("entity_type")
-  entityId    String   @map("entity_id") @db.Uuid
+  entityId    String?  @map("entity_id") @db.Uuid
   before      Json?    @db.JsonB
   after       Json?    @db.JsonB
   ip          String?

@@ -25,6 +25,14 @@ export class NotFoundError extends AppError {
   }
 }
 
+export class ConflictError extends AppError {
+  constructor(
+    message = 'The request conflicts with the current resource state.',
+  ) {
+    super({ statusCode: 409, code: 'CONFLICT', message });
+  }
+}
+
 export class ValidationError extends AppError {
   constructor(message = 'Validation failed', details = []) {
     super({ statusCode: 400, code: 'VALIDATION_ERROR', message, details });

@@ -15,6 +15,8 @@ export function createApp({
   db,
   routes,
   authRoutes,
+  auditRoutes,
+  userRoutes,
   clientOrigins,
   isProduction,
   trustProxyHops = 1,
@@ -47,6 +49,8 @@ export function createApp({
 
   app.use('/api/v1', routes ?? createRoutes({ db }));
   if (authRoutes) app.use('/api/v1/auth', authRoutes);
+  if (userRoutes) app.use('/api/v1/users', userRoutes);
+  if (auditRoutes) app.use('/api/v1/audit-logs', auditRoutes);
 
   app.use(notFound);
   app.use(errorHandler(logger));
