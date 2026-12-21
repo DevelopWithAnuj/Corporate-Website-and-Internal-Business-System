@@ -32,6 +32,70 @@ export function createAuthRoutes({
     [
       {
         method: 'POST',
+        path: '/forgot-password',
+        public: true,
+        handlers: [
+          validate({
+            body: z
+              .object({ email: z.string().trim().email().max(254) })
+              .strict(),
+          }),
+          async (req, res, next) => {
+            try {
+              const origin = req.get('origin');
+              const redirectTo = `${origin || process.env.CLIENT_ORIGIN}/reset-password`;
+              await authService.forgotPassword(req.body.email, {
+                ip: req.ip,
+                requestId: req.id,
+                redirectTo,
+              });
+              return sendSuccess(res, {
+                message:
+                  'If an account matches that email, a password reset link has been sent.',
+              });
+            } catch (error) {
+              return next(error);
+            }
+          },
+        ],
+      },
+      {
+        method: 'POST',
+        path: '/reset-password',
+        public: true,
+        handlers: [
+          validate({
+            body: z
+              .object({
+                accessToken: z.string().min(20).max(4096),
+                password: z.string().min(12).max(128),
+              })
+              .strict(),
+          }),
+          async (req, res, next) => {
+            try {
+              await authService.resetPassword(
+                req.body.accessToken,
+                req.body.password,
+                { ip: req.ip, requestId: req.id },
+              );
+              res.setHeader(
+                'Set-Cookie',
+                clearSessionCookie({
+                  name: sessionCookieName,
+                  secure: cookieSecure,
+                }),
+              );
+              res.setHeader('Cache-Control', 'no-store');
+              return sendSuccess(res, { reset: true });
+            } catch (error) {
+              return next(error);
+            }
+          },
+        ],
+      },
+      {
+        method: 'POST',
         path: '/login',
         public: true,
         handlers: [

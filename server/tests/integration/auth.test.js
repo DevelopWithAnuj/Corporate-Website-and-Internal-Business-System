@@ -135,6 +135,51 @@ test('GET /api/v1/auth/me replaces the cookie when the session rotates', async (
   assert.match(res.headers['set-cookie'][0], /__Host-sid=rotated-token/);
 });
 
+test('POST /api/v1/auth/forgot-password uses an enumeration-safe response', async () => {
+  let recoveryEmail;
+  const app = createAuthApp({
+    forgotPassword: async (email) => {
+      recoveryEmail = email;
+      return { ok: true };
+    },
+  });
+
+  const res = await request(app)
+    .post('/api/v1/auth/forgot-password')
+    .set('Origin', 'http://localhost:5173')
+    .set('X-Requested-With', 'XMLHttpRequest')
+    .send({ email: 'unknown@example.com' });
+
+  assert.equal(res.status, 200);
+  assert.equal(recoveryEmail, 'unknown@example.com');
+  assert.match(res.body.data.message, /If an account matches/);
+});
+
+test('POST /api/v1/auth/reset-password revokes the browser cookie', async () => {
+  let resetInput;
+  const app = createAuthApp({
+    resetPassword: async (accessToken, password) => {
+      resetInput = { accessToken, password };
+      return { ok: true };
+    },
+  });
+
+  const res = await request(app)
+    .post('/api/v1/auth/reset-password')
+    .set('Origin', 'http://localhost:5173')
+    .set('X-Requested-With', 'XMLHttpRequest')
+    .send({
+      accessToken: 'recovery-access-token',
+      password: 'a-strong-password',
+    });
+
+  assert.equal(res.status, 200);
+  assert.equal(resetInput.accessToken, 'recovery-access-token');
+  assert.equal(resetInput.password, 'a-strong-password');
+  assert.match(res.headers['set-cookie'][0], /Max-Age=0/);
+  assert.match(res.headers['cache-control'], /no-store/);
+});
+
 test('POST /api/v1/auth/logout clears the session cookie', async () => {
   let revokedToken;
   const app = createAuthApp({

@@ -58,5 +58,20 @@ export function createSupabaseAuth(env = process.env) {
       }
       return actionLink;
     },
+    async sendPasswordRecovery({ email, redirectTo }) {
+      const { error } = await clients.publishable.auth.resetPasswordForEmail(
+        email,
+        { redirectTo },
+      );
+      if (error) throw error;
+    },
+    async getUser(accessToken) {
+      const { data, error } =
+        await clients.publishable.auth.getUser(accessToken);
+      if (error) throw error;
+      if (!data.user)
+        throw new Error('Supabase did not return the recovery user');
+      return data.user;
+    },
   });
 }

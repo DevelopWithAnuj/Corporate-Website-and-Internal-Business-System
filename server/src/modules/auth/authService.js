@@ -1,4 +1,5 @@
 import { createSessionToken, hashSessionToken } from './session.js';
+import { UnauthorizedError, ValidationError } from '../../utils/errors.js';
 
 const ROTATION_INTERVAL_MS = 15 * 60 * 1000;
 const ROTATION_GRACE_MS = 10 * 1000;
@@ -22,6 +23,81 @@ export function createAuthService({
   now = () => new Date(),
 }) {
   return Object.freeze({
+    async forgotPassword(email, context = {}) {
+      const normalizedEmail = email.trim();
+      await loginThrottle.delay(normalizedEmail, context.ip ?? 'unknown');
+      await loginThrottle.recordFailure(
+        normalizedEmail,
+        context.ip ?? 'unknown',
+      );
+      try {
+        await supabaseAuth.sendPasswordRecovery({
+          email: normalizedEmail,
+          redirectTo: context.redirectTo,
+        });
+        await auditService.record({
+          action: 'auth.password_recovery.requested',
+          entityType: 'auth',
+          ip: context.ip,
+          requestId: context.requestId,
+          after: {
+            identifierHash: loginThrottle.identifierHash(normalizedEmail),
+          },
+        });
+      } catch {
+        // Recovery responses remain enumeration-safe and use the same public result.
+      }
+      return { ok: true };
+    },
+    async resetPassword(accessToken, password, context = {}) {
+      if (
+        typeof accessToken !== 'string' ||
+        accessToken.length < 20 ||
+        typeof password !== 'string' ||
+        password.length < 12
+      ) {
+        throw new ValidationError('Invalid password reset request');
+      }
+
+      let authUser;
+      try {
+        authUser = await supabaseAuth.getUser(accessToken);
+      } catch {
+        throw new UnauthorizedError(
+          'This password reset link is invalid or has expired.',
+        );
+      }
+      const profile = await db.profile.findFirst({
+        where: {
+          id: authUser.id,
+          isActive: true,
+        },
+      });
+      if (!profile) {
+        throw new UnauthorizedError(
+          'This password reset link is invalid or has expired.',
+        );
+      }
+
+      await supabaseAuth.updateUserById(profile.id, { password });
+      await db.session.updateMany({
+        where: { userId: profile.id, revokedAt: null },
+        data: { revokedAt: now() },
+      });
+      await db.profile.update({
+        where: { id: profile.id },
+        data: { mustChangePassword: false, updatedAt: now() },
+      });
+      await auditService.record({
+        actorUserId: profile.id,
+        action: 'auth.password.reset.completed',
+        entityType: 'auth',
+        entityId: profile.id,
+        ip: context.ip,
+        requestId: context.requestId,
+      });
+      return { ok: true };
+    },
     async login(email, password, context = {}) {
       await loginThrottle.delay(email, context.ip ?? 'unknown');
       const authResult = await supabaseAuth.signIn(email, password);

@@ -64,6 +64,7 @@ function createDb() {
         const matches =
           state.session &&
           (!where.id || state.session.id === where.id) &&
+          (!where.userId || state.session.userId === where.userId) &&
           (!where.tokenHash || state.session.tokenHash === where.tokenHash) &&
           (!where.prevHash || state.session.prevHash === where.prevHash) &&
           (!where.revokedAt || state.session.revokedAt === where.revokedAt) &&
@@ -355,4 +356,75 @@ test('reuse of a rotated session token outside grace revokes that session', asyn
   assert.equal(await service.authenticate(login.token), undefined);
   assert.ok(db.state.session.revokedAt instanceof Date);
   assert.equal(auditEvents[1].action, 'auth.session.reuse');
+});
+
+test('forgot password returns safely and sends one recovery link', async () => {
+  const db = createDb();
+  let recovery;
+  const auditEvents = [];
+  const service = createAuthService({
+    db,
+    supabaseAuth: {
+      sendPasswordRecovery: async (request) => {
+        recovery = request;
+      },
+    },
+    loginThrottle: {
+      delay: async () => 0,
+      recordFailure: async () => {},
+      identifierHash: (identifier) => `hash:${identifier}`,
+    },
+    auditService: {
+      record: async (event) => auditEvents.push(event),
+    },
+  });
+
+  assert.deepEqual(
+    await service.forgotPassword('Staff@Example.com', {
+      ip: '192.0.2.10',
+      redirectTo: 'https://example.test/reset-password',
+    }),
+    { ok: true },
+  );
+  assert.equal(recovery.email, 'Staff@Example.com');
+  assert.equal(recovery.redirectTo, 'https://example.test/reset-password');
+  assert.equal(auditEvents[0].action, 'auth.password_recovery.requested');
+});
+
+test('reset password updates Supabase, revokes sessions and audits success', async () => {
+  const db = createDb();
+  let updatedPassword;
+  const auditEvents = [];
+  const service = createAuthService({
+    db,
+    supabaseAuth: {
+      getUser: async () => ({ id: db.state.profile.id }),
+      updateUserById: async (id, attributes) => {
+        assert.equal(id, db.state.profile.id);
+        updatedPassword = attributes.password;
+      },
+    },
+    auditService: {
+      record: async (event) => auditEvents.push(event),
+    },
+    sessionIdleMinutes: 30,
+    sessionAbsoluteDays: 30,
+  });
+
+  db.state.session = {
+    id: '22222222-2222-4222-8222-222222222222',
+    userId: db.state.profile.id,
+    revokedAt: null,
+  };
+  const result = await service.resetPassword(
+    'recovery-access-token-value',
+    'new-password-123',
+    { ip: '192.0.2.11', requestId: 'reset-request' },
+  );
+
+  assert.deepEqual(result, { ok: true });
+  assert.equal(updatedPassword, 'new-password-123');
+  assert.ok(db.state.session.revokedAt instanceof Date);
+  assert.equal(db.state.profile.mustChangePassword, false);
+  assert.equal(auditEvents[0].action, 'auth.password.reset.completed');
 });
