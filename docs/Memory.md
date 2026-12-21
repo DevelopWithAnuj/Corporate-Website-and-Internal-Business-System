@@ -2,7 +2,7 @@
 
 Concise progress record. Do not copy other documents into it; link to them. Update after every meaningful milestone, with accurate status only (`docs/Rules.md` §14, §15).
 
-**Last updated:** 21 Dec 2026 (URJ-001 repository bootstrap completed)
+**Last updated:** 21 Dec 2026 (Phase 3 frontend auth and recovery implementation completed locally)
 
 ## Current project phase
 
@@ -73,13 +73,15 @@ Content and brand: REQ-006 permissions to use reference-company content/branding
 
 ## Next recommended action
 
-**In progress:** URJ-001–003 are complete; URJ-009–011 are implemented locally and awaiting global review/merge. Continue with URJ-012 (routing, error boundary, 404 and SEO). Phase 3 remains in progress: URJ-023 acceptance checks, URJ-024 provisional role-matrix approval, custom SMTP, and live database/Auth verification remain pending. URJ-020 dashboard security evidence and URJ-021 live migration/connection verification remain blocked. URJ-004 and URJ-005 are merged and complete.
+**Phase 3 local implementation:** URJ-023–030 are implemented locally and covered by passing unit/integration/component tests. Remaining live dependencies are database migration/connection, Supabase Auth recovery, custom SMTP delivery and owner acceptance. Continue with URJ-012 public routing/SEO, then the remaining Phase 2 public pages.
 
 **URJ-022 security middleware is implemented.** The Express API now uses Helmet headers, exact-origin CORS, fail-closed Origin/Referer and custom-header CSRF checks, configurable trusted-proxy hops, request rate limiting, and Zod validation middleware. Tests cover headers, CORS allow/deny, CSRF, rate limiting, validation, and database readiness.
 
 **URJ-023 session rotation is implemented locally.** Session tokens rotate atomically every 15 minutes; the previous SHA-256 token hashes remain available for the 10-second parallel-request grace and later reuse detection. `/auth/me` refreshes the cookie when a rotation succeeds, and idle expiry never extends beyond the absolute expiry.
 
 ## Latest verification and test results
+
+**URJ-028–030 local verification on 21 Dec 2026:** client tests passed 31/31, client lint/build passed, server tests passed 98/98, server lint/build passed and the client dependency audit reported 0 vulnerabilities. Verified flows cover login guards, 403 states, API envelope/network handling, no browser Supabase import, forgot-password enumeration-safe response, reset-password cookie clearing and reset session revocation. Live database, Supabase recovery email, SMTP delivery and owner acceptance remain unverified.
 
 **URJ-001–003 final acceptance retest on 21 Dec 2026:** URJ-001 repository structure, ignore rules, environment template, documentation and secret-pattern controls are complete. URJ-002 client scaffold passed 24/24 tests, client lint and production build. URJ-003 server scaffold passed 94/94 tests, server lint and syntax build. No commit or merge was created; the ticket statuses were updated in documentation only.
 

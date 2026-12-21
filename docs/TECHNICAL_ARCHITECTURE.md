@@ -404,6 +404,7 @@ CI (Proposed, host-agnostic; example provider GitHub Actions): on every pull req
 | `supertest` + test runner                          | API tests                                                                          |
 | `react`, `react-dom`                               | UI library (confirmed stack)                                                       |
 | `vite`                                             | Build tool and dev server (confirmed stack)                                        |
+| `react-router-dom`                                 | Public/staff route table and auth/permission guards                                |
 | `@vitejs/plugin-react`                             | React support in Vite (JSX, fast refresh)                                          |
 | `@tailwindcss/vite`                                | Tailwind CSS integration for Vite                                                  |
 | `eslint`, `@eslint/js`, `globals`                  | Linting and environment globals                                                    |

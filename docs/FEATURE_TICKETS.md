@@ -185,6 +185,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-013 — API client and request-state utilities
 
+- **Implementation status (21 Dec 2026):** Implemented locally with `apiClient`, typed API errors, same-origin credentials, CSRF header, abort support and `useAsync`. Unit tests cover success, envelope errors, network failures and the no-browser-Supabase-package rule.
 - **Priority:** P0 · **Milestone/Phase:** M2 / 2 · **Effort:** 1–2 days
 - **Description:** Central `apiClient` (base URL, JSON, error normalisation, abort support), `useApi`/`useAsync` hooks for loading/error/data, formatters (date, money, phone).
 - **Business purpose:** One consistent way to call the backend.
@@ -393,6 +394,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-028 — Frontend authentication (login, session, route guards)
 
+- **Implementation status (21 Dec 2026):** Implemented locally with login, `/auth/me` session bootstrap, logout, accept-invite, forgot/reset pages, `RequireAuth`, permission guards and no browser Supabase package. Live login/reset behavior still requires a reachable Supabase/Postgres environment.
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 2–3 days
 - **Description:** Login page, `AuthProvider` (state from `GET /auth/me`), `RequireAuth`/`RequirePermission`, accept-invite, change-password, logout, session-expired handling.
 - **Business purpose:** Usable and safe staff sign-in.
@@ -405,6 +407,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-029 — Staff dashboard shell and user management UI
 
+- **Implementation status (21 Dec 2026):** Implemented locally with a responsive role-aware staff layout, dashboard shell and user list/invite/disable flows against the existing user API. Live end-to-end CRUD remains dependent on a reachable database/Supabase environment.
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 3–4 days
 - **Description:** `StaffLayout` (sidebar, top bar, role-aware nav), placeholder dashboard, user list/create/edit/disable screens.
 - **Business purpose:** Operable admin area.
@@ -417,6 +420,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-030 — Password reset and account recovery
 
+- **Implementation status (21 Dec 2026):** Implemented locally with enumeration-safe forgot/reset endpoints, Supabase recovery-link generation, reset-session revocation and audit writes. Unit/integration coverage passes 98/98; live SMTP delivery and recovery-link execution remain pending custom SMTP and reachable Supabase configuration.
 - **Priority:** P1 · **Milestone/Phase:** M4 / 3 · **Effort:** 1.5–2.5 days · **⚠ uncertain** (custom SMTP, REQ-017)
 - **Description:** Forgot/reset flow using Supabase's reset email; the new password is set through Express so sessions are revoked.
 - **Business purpose:** Self-service recovery without exposing passwords.
