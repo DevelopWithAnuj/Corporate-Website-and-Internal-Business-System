@@ -113,6 +113,7 @@ export function createUserManagementService({
   db,
   supabaseAdmin,
   auditService,
+  mailService,
   clientOrigin,
   clientOrigins = clientOrigin ? [clientOrigin] : [],
   now = () => new Date(),
@@ -125,6 +126,16 @@ export function createUserManagementService({
       throw new ForbiddenError('The request origin is not allowed.');
     }
     return requestOrigin ?? clientOrigins[0];
+  };
+
+  const sendAccountLinkEmail = async ({ email, subject, action, link }) => {
+    if (!mailService) return;
+    await mailService.send({
+      to: email,
+      subject,
+      text: `${action}\n\n${link}\n\nThis link is single-use and time-limited. Do not share it.`,
+      html: `<p>${action}</p><p><a href="${link}">${action}</a></p><p>This link is single-use and time-limited. Do not share it.</p>`,
+    });
   };
 
   return Object.freeze({
@@ -193,11 +204,18 @@ export function createUserManagementService({
           { maxWait: 10_000, timeout: 30_000 },
         );
 
-        return {
+        const result = {
           profile,
           inviteUrl: inviteUrl(origin, token),
           expiresAt,
         };
+        await sendAccountLinkEmail({
+          email: profileData.email,
+          subject: 'Invitation to URJAVYA POWER',
+          action: 'Accept your staff invitation',
+          link: result.inviteUrl,
+        });
+        return result;
       } catch (error) {
         if (createdUserId) {
           const compensationErrors = await compensateCreatedUser({
@@ -267,11 +285,18 @@ export function createUserManagementService({
         return target;
       });
 
-      return {
+      const result = {
         profile,
         inviteUrl: inviteUrl(origin, token),
         expiresAt,
       };
+      await sendAccountLinkEmail({
+        email: profile.email,
+        subject: 'Invitation to URJAVYA POWER',
+        action: 'Accept your staff invitation',
+        link: result.inviteUrl,
+      });
+      return result;
     },
 
     async acceptInvite({ token, password }, context = {}) {
@@ -457,6 +482,12 @@ export function createUserManagementService({
         entityType: 'profile',
         entityId: userId,
         ...context,
+      });
+      await sendAccountLinkEmail({
+        email: target.email,
+        subject: 'URJAVYA POWER password recovery',
+        action: 'Reset your password',
+        link: recoveryUrl,
       });
       return { recoveryUrl };
     },

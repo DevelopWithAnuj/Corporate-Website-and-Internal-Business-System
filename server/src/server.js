@@ -10,6 +10,7 @@ import { createAuditService } from './services/audit.js';
 import { createAuditRoutes } from './modules/audit/routes.js';
 import { createUserManagementService } from './modules/users/userManagementService.js';
 import { createUserRoutes } from './modules/users/routes.js';
+import { createMailService } from './services/mail.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -41,6 +42,7 @@ async function main() {
         .digest('hex'),
   });
   const supabaseAuth = createSupabaseAuth();
+  const mailService = createMailService();
   const authService = createAuthService({
     db,
     supabaseAuth,
@@ -53,6 +55,7 @@ async function main() {
     db,
     supabaseAdmin: supabaseAuth,
     auditService,
+    mailService,
     clientOrigins: config.clientOrigins,
   });
   const authRoutes = createAuthRoutes({
