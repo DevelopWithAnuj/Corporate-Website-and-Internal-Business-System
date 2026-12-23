@@ -26,7 +26,10 @@ export async function assertRuntimeRole(db) {
       `;
       break;
     } catch (error) {
-      if (!isDatabaseUnreachable(error) || attempt === MAX_CONNECTION_ATTEMPTS) {
+      if (
+        !isDatabaseUnreachable(error) ||
+        attempt === MAX_CONNECTION_ATTEMPTS
+      ) {
         throw error;
       }
       console.warn(

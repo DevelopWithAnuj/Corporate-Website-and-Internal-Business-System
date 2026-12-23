@@ -107,7 +107,7 @@ export default function PublicHeader() {
             className="flex min-h-11 items-center rounded-control px-3 text-sm font-medium text-primary-700 hover:bg-primary-100"
             href="/login"
           >
-             Sign In / Sign Up
+            Sign In / Sign Up
           </a>
         </div>
 
