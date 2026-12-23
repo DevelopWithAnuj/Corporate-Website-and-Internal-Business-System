@@ -42,5 +42,4 @@ export function createRoutes({ db } = {}) {
     },
   ]);
 }
-
 export default createRoutes();
