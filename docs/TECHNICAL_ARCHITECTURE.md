@@ -391,6 +391,7 @@ CI (Proposed, host-agnostic; example provider GitHub Actions): on every pull req
 | `helmet`                                           | Security headers                                            |
 | `cors`                                             | CORS control                                                |
 | `express-rate-limit`                               | Abuse prevention                                            |
+| `zod`                                              | Request validation                                          |
 | `pino` (+ `pino-http`)                             | Structured logging                                          |
 | `knex` + `pg`                                      | DB access and migrations                                    |
 | `@supabase/supabase-js` (server only)              | Supabase Auth admin/verification calls                      |

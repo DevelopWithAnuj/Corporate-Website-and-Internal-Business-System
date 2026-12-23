@@ -36,7 +36,24 @@ function parsePort(raw, problems) {
     );
     return undefined;
   }
+
   return Number(raw);
+}
+
+function parseNonNegativeInteger(raw, name, defaultValue, problems) {
+  if (raw === undefined || raw === '') return defaultValue;
+  if (!/^\d+$/.test(raw)) {
+    problems.push(`${name} must be a whole number`);
+    return defaultValue;
+  }
+
+  return Number(raw);
+}
+
+function parsePositiveInteger(raw, name, defaultValue, problems) {
+  const value = parseNonNegativeInteger(raw, name, defaultValue, problems);
+  if (value < 1) problems.push(`${name} must be at least 1`);
+  return value;
 }
 
 function parseOrigins(raw, isProduction, problems) {
@@ -102,6 +119,70 @@ export function parseConfig(env = process.env) {
     problems.push(`LOG_LEVEL must be one of: ${LOG_LEVELS.join(', ')}`);
   }
 
+  const trustProxyHops = parseNonNegativeInteger(
+    env.TRUST_PROXY_HOPS,
+    'TRUST_PROXY_HOPS',
+    1,
+    problems,
+  );
+  if (trustProxyHops > 10) {
+    problems.push('TRUST_PROXY_HOPS must be from 0 to 10');
+  }
+
+  const rateLimitMax = parseNonNegativeInteger(
+    env.RATE_LIMIT_MAX,
+    'RATE_LIMIT_MAX',
+    100,
+    problems,
+  );
+  if (rateLimitMax < 1) {
+    problems.push('RATE_LIMIT_MAX must be at least 1');
+  }
+
+  const rateLimitWindowMs = parseNonNegativeInteger(
+    env.RATE_LIMIT_WINDOW_MS,
+    'RATE_LIMIT_WINDOW_MS',
+    15 * 60 * 1000,
+    problems,
+  );
+  if (rateLimitWindowMs < 1000) {
+    problems.push('RATE_LIMIT_WINDOW_MS must be at least 1000');
+  }
+
+  const sessionIdleMinutes = parsePositiveInteger(
+    env.SESSION_IDLE_MINUTES,
+    'SESSION_IDLE_MINUTES',
+    30,
+    problems,
+  );
+  const sessionAbsoluteDays = parsePositiveInteger(
+    env.SESSION_ABSOLUTE_DAYS,
+    'SESSION_ABSOLUTE_DAYS',
+    30,
+    problems,
+  );
+  const cookieSecure =
+    env.COOKIE_SECURE === undefined || env.COOKIE_SECURE === ''
+      ? isProduction
+      : env.COOKIE_SECURE.toLowerCase() === 'true';
+  if (
+    env.COOKIE_SECURE !== undefined &&
+    env.COOKIE_SECURE !== '' &&
+    !['true', 'false'].includes(env.COOKIE_SECURE.toLowerCase())
+  ) {
+    problems.push('COOKIE_SECURE must be true or false');
+  }
+
+  const sessionCookieName =
+    env.SESSION_COOKIE_NAME === undefined || env.SESSION_COOKIE_NAME === ''
+      ? '__Host-sid'
+      : env.SESSION_COOKIE_NAME;
+  if (!/^__Host-[A-Za-z0-9_-]+$/.test(sessionCookieName)) {
+    problems.push(
+      'SESSION_COOKIE_NAME must use the __Host- prefix and contain only letters, numbers, hyphens and underscores',
+    );
+  }
+
   if (problems.length > 0) throw new ConfigError(problems);
 
   return Object.freeze({
@@ -111,6 +192,13 @@ export function parseConfig(env = process.env) {
     host,
     clientOrigins: Object.freeze(clientOrigins),
     logLevel,
+    trustProxyHops,
+    rateLimitMax,
+    rateLimitWindowMs,
+    sessionIdleMinutes,
+    sessionAbsoluteDays,
+    cookieSecure,
+    sessionCookieName,
   });
 }
 
