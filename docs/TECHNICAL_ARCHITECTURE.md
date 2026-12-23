@@ -2,7 +2,7 @@
 
 **Project:** URJAVYA POWER PRIVATE LIMITED
 **Document:** 02 of 07 · `docs/TECHNICAL_ARCHITECTURE.md`
-**Status:** Draft v0.3 (15 Dec 2026) — Supabase database and auth confirmed; Knex + `pg` selected and local connection verified; dummy-data build approved. Items marked **PENDING APPROVAL** still need sign-off.
+**Status:** Draft v0.3 (18 Dec 2026) — Supabase database and auth confirmed; Prisma selected for the server-side data layer; dummy-data build approved. Items marked **PENDING APPROVAL** still need sign-off.
 
 Status labels follow `PRD.md` §0 (Confirmed / Proposed / Pending / Blocked / Rejected). Terminology (Lead, Customer, Quotation, Job, Application, Staff app) is defined there.
 
@@ -17,7 +17,7 @@ Status labels follow `PRD.md` §0 (Confirmed / Proposed / Pending / Blocked / Re
 | Frontend and backend separated                                                                     | **Confirmed**                                                                                                        |
 | No Next.js, other frontend framework, other backend runtime, or TypeScript (unless approved later) | **Confirmed**                                                                                                        |
 | Database                                                                                           | **Confirmed (11 Dec 2026):** Supabase (hosted Postgres), used by the Express server only (§8)                        |
-| Data access library                                                                                | **Confirmed (15 Dec 2026):** Knex + `pg` in the Express server against Supabase Postgres                              |
+| Data access library                                                                                | **Confirmed (18 Dec 2026):** Prisma ORM in the Express server against Supabase Postgres                              |
 | Auth mechanism (§11)                                                                               | **Approved (11 Dec 2026):** Supabase Auth verifies credentials; Express issues an HttpOnly session cookie (Option D) |
 | Public-page SEO strategy (§6.2)                                                                    | **PENDING APPROVAL**                                                                                                 |
 | File storage provider (§12)                                                                        | **PENDING APPROVAL**                                                                                                 |
@@ -152,8 +152,9 @@ React Router (v6+ line, version pinned at setup) with a route table in `routes.j
 | Area      | Paths                                                                                                                                                                                                  | Guard                                                               |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
 | Public    | `/`, `/about`, `/leadership`, `/awards-certificates`, `/products`, `/products/:categorySlug`, `/products/:categorySlug/:productSlug`, `/careers`, `/contact`, `/calculator` (only if public — REQ-025) | None                                                                |
-| Auth      | `/login`, `/forgot-password`, `/reset-password/:token`                                                                                                                                                 | Redirect away if already signed in                                  |
-| Staff app | `/app`, `/app/leads`, `/app/leads/:id`, `/app/customers`, `/app/quotations`, `/app/quotations/:id`, `/app/products`, `/app/jobs`, `/app/applications`, `/app/users`, `/app/audit`                      | `RequireAuth` + `RequirePermission` (**UX only**; backend enforces) |
+| Auth      | `/login`, `/signup` (customer only), `/verify-email`, `/forgot-password`, `/reset-password`                                                                                                             | Role-aware login; email verification required for customer signup   |
+| Customer  | `/account`, `/account/projects`                                                                                                                                                                         | `RequireAuth` + customer role (**UX only**; backend/RLS enforce)     |
+| Staff app | `/app`, `/app/customer-projects`, `/app/leads`, `/app/leads/:id`, `/app/customers`, `/app/quotations`, `/app/quotations/:id`, `/app/products`, `/app/jobs`, `/app/applications`, `/app/users`, `/app/audit` | `RequireAuth` + staff role/permission (**UX only**; backend enforces) |
 | Fallback  | `*`                                                                                                                                                                                                    | 404 page                                                            |
 
 Public routes use lazy loading for staff-app bundles so visitors never download CRM code (`React.lazy` + route-level code splitting).
@@ -198,14 +199,16 @@ A pure client-rendered SPA exposes little content to non-JavaScript crawlers and
 | Flexible product specifications                                     | `JSONB` for variable attributes   | Native documents                                           |
 | Schema evolution                                                    | Migrations (explicit, reviewable) | Flexible but drift-prone                                   |
 | Unique, sequential quotation numbers                                | Sequences/constraints             | Requires counters/atomic ops                               |
-| Ecosystem for Express (pg, Knex, migrations)                        | Mature                            | Mature (Mongoose)                                          |
+| Ecosystem for Express (Prisma, migrations)                          | Mature                            | Mature (Mongoose)                                          |
 | Managed hosting availability                                        | Widely available                  | Widely available                                           |
 
-**Outcome:** the owner chose Supabase, which is hosted PostgreSQL, so the relational/decimal/`JSONB` reasoning above applies. Supabase usage rules: (1) only the Express server connects to the database; (2) the Supabase Data API (auto-generated REST/GraphQL) is **disabled**; (3) RLS stays enabled on every table as a second barrier; (4) separate Supabase projects for development, staging and production; (5) the pooled connection string is used from the server only; (6) migrations live in `server/src/db/migrations/` and are applied with a privileged role, not by clicking in the dashboard.
+**Outcome:** the owner chose Supabase, which is hosted PostgreSQL, so the relational/decimal/`JSONB` reasoning above applies. Supabase usage rules: (1) only the Express server connects to the database; (2) the Supabase Data API (auto-generated REST/GraphQL) is **disabled**; (3) RLS stays enabled on every table as a second barrier; (4) separate Supabase projects for development, staging and production; (5) the server-only database URL is used from the server only; (6) migrations live in `server/prisma/migrations/` and are applied with a privileged role, not by clicking in the dashboard.
 
-**Data access (Confirmed, 15 Dec 2026):** **Knex.js** with the `pg` PostgreSQL driver for server-side queries and migrations. This keeps SQL visible while providing query building and migration tooling without requiring TypeScript. Raw string-concatenated SQL is prohibited (`Rules.md`).
+**Data access (Confirmed, 18 Dec 2026):** **Prisma ORM** for server-side queries and migrations. Prisma schema and migrations live under `server/prisma/`; the generated client is used by the Express server. Raw string-concatenated SQL is prohibited (`Rules.md`).
 
-**Connection status:** Knex is initialized from the server-only `DATABASE_URL`; startup runs `SELECT 1` and does not listen if the check fails. Graceful shutdown closes the HTTP server and Knex pool. Owner-provided logs on 15 Dec 2026 show the database check succeeded, the server listened on `127.0.0.1:4000`, and `/api/v1/health` and `/api/v1/ready` returned HTTP 200. This is local runtime evidence, not proof of Supabase security hardening or migration readiness. The current `/ready` handler still reports `database: not_configured`, so it is not yet a database readiness check; URJ-021 remains open for that and the base migrations.
+**Connection status:** Prisma is initialized from server-only `DATABASE_URL`; API runtime uses restricted `app_role`, while `MIGRATION_DATABASE_URL` is reserved for privileged Prisma CLI commands. Use the Supabase session pooler for runtime if the direct database endpoint is unreachable; keep the migration URL separate. Startup checks the connected role name, superuser flag, and `BYPASSRLS` before listening, retrying only transient unreachable-database errors up to three attempts. `/api/v1/ready` reports connectivity, not full authorization. On 22 Dec 2026 the fifth migration added transaction-local caller-scoped RLS policies and revoked table grants from `PUBLIC`, `anon`, and `authenticated`. On 23 Dec 2026 the two customer migrations were applied to the confirmed development Supabase database; all seven migrations are up to date there and the database-to-Prisma-schema diff is empty. This does not verify production. A live rollback-only test verified own-profile isolation and no visibility without request scope. Direct connections later returned intermittent `P1001`; local runtime connectivity and `/api/v1/ready` were verified through the session pooler. The first Super Admin profile and confirmed Auth user were reconciled to the same ID on 23 Dec 2026. Broader login/session/invite probes and live `/auth/me` acceptance remain pending. Supabase Auth settings report public sign-ups disabled.
+
+**RLS request context:** Prisma queries inside an HTTP request run with transaction-local `app.*` settings. `AsyncLocalStorage` carries the authenticated profile, role, and session hash across async handlers; public login, recovery, and invite-acceptance flows use scoped contexts. The setting lifetime is the database transaction and clears on commit/rollback. The Express process and its restricted role remain trusted; custom PostgreSQL settings are not a boundary against arbitrary SQL execution with the application credential.
 
 ## 9. Proposed data model and entity relationships
 
@@ -237,7 +240,13 @@ erDiagram
 
 Conventions: `id` = UUID primary key; `created_at`/`updated_at` = `timestamptz`; money `NUMERIC(14,2)`; quantities `NUMERIC(12,3)`; soft-delete via `deleted_at` only where noted. Dummy seed data is allowed (§21) and must set `is_dummy = true`; nothing is seeded as real. Content tables (`product_categories`, `products`, `tax_rules`, `jobs`, and any seeded `customers`/`leads`) carry `is_dummy boolean not null default false`. Items marked `TBD` depend on open questions.
 
-**profiles** _(staff accounts; passwords live only in Supabase Auth)_ — `id` (UUID, equals the Supabase `auth.users.id`; this, not the email, links the two systems), `email` (copy for display, unique), `full_name`, `phone`, `role` (CHECK in: `super_admin`, `admin`, `sales_manager`, `sales_executive`, `hr` — provisional, REQ-015), `manager_id` (FK profiles, nullable; team scoping — Proposed), `is_active`, `last_login_at`, `must_change_password`, `is_dummy`, `created_by`, `created_at`, `updated_at`. The role is never read from Supabase `user_metadata`.
+**profiles** _(staff and customer accounts; passwords live only in Supabase Auth)_ — `id` (UUID, equals the Supabase `auth.users.id`; this, not the email, links the two systems), `email` (copy for display, unique), `full_name`, `phone`, `role` (`super_admin`, `admin`, `sales_manager`, `sales_executive`, `hr`, or `customer`), `manager_id` (FK profiles, nullable; staff team scoping — Proposed), `is_active`, `last_login_at`, `must_change_password`, `is_dummy`, `created_by`, `created_at`, `updated_at`. Customer signup is server-created and email verification is required before activation. Customers cannot choose or change their role. The role is never read from Supabase `user_metadata`.
+
+**customer_email_verifications** — one hashed, single-use, one-hour token per pending customer profile; raw tokens are sent only by email. Verification activates both the Supabase identity and customer profile.
+
+**customer_projects** — `id`, `customer_id` (FK to a customer profile), `title`, current `status`, `created_by`, timestamps. Initial customer-visible statuses: `enquiry_received`, `site_survey_scheduled`, `site_survey_completed`, `proposal_sent`, `approved`, `installation_scheduled`, `installation_in_progress`, `testing`, `completed`, `on_hold`.
+
+**customer_project_updates** — append-only customer timeline: `project_id`, status, optional staff message, `created_by`, `created_at`. Customers may read only their own project and updates; progress changes are staff-controlled.
 
 **sessions** _(Express-managed, one row per device)_ — `id`, `user_id` (FK profiles), `token_hash` (SHA-256 of the random cookie value), `prev_hash`, `prev_valid_until` (short grace window for parallel requests), `created_at`, `last_used_at`, `idle_expires_at`, `absolute_expires_at` (hard cap, never extended), `user_agent`, `ip_hash`, `revoked_at`. A cleanup job removes expired rows (Postgres has no automatic TTL).
 
@@ -287,10 +296,10 @@ Indexes (Proposed): `leads(owner_user_id, status)`, `leads(created_at)`, `leads(
 1. `POST /api/v1/auth/login` (same domain as the SPA). Express rate-limits, validates, and asks Supabase Auth to verify email + password. The Supabase tokens are used only inside this request and then discarded (or kept server-side only if MFA is pending); they are **never sent to the browser**.
 2. Express checks that a `profiles` row exists and `is_active = true`. Otherwise the answer is the same generic "Invalid email or password".
 3. Express creates a `sessions` row and sets the cookie `__Host-sid` = random 256-bit value (only its SHA-256 is stored), flags `HttpOnly; Secure; SameSite=Strict; Path=/`, no `Domain`.
-4. Every protected request: `cookie → session lookup → idle/absolute expiry check → profile active check → authorize(permission) → resource scope check`. Session value is rotated periodically; the previous value stays valid for a short grace window (parallel requests); reuse outside the window revokes that session.
+4. Every protected request: `cookie → session lookup → idle/absolute expiry check → profile active check → authorize(permission) → resource scope check`. Session value is rotated periodically; rotated SHA-256 hashes are retained server-side so values are accepted only during the short grace window (parallel requests), and reuse outside that window revokes the session.
 5. `POST /auth/logout` revokes the session. Password change/reset or user disable revokes **all** sessions of that user. A user can see and revoke their own devices (P1).
 6. CSRF: `SameSite=Strict` + Origin/Referer check (fail closed) + required custom header on every state-changing request (Security §12).
-7. Invites: an authorised user calls `POST /users` → Express creates the Supabase user through the admin API and the `profiles` row in one controlled step (with compensation if the second step fails); the invitee sets a password through our `/accept-invite` page.
+7. Invites: an authorised user calls `POST /users` → Express creates an unconfirmed Supabase user, inactive `profiles` row and hashed one-hour invite token in one controlled operation (with compensation if the DB/audit step fails). The token is returned once in the URL fragment so it is not sent in HTTP requests or server access logs; `/auth/accept-invite` consumes it and activates the profile after the invitee chooses a password. Until custom SMTP is configured, an authorized administrator must distribute the returned link through a trusted channel.
 8. **Sign-ups are disabled in Supabase.** A valid Supabase user without an active `profiles` row cannot enter.
 
 Authorization remains permission-based and server-side (map in code; scope helpers own/team/all). The browser needs no Supabase library for auth, and the client must not call Supabase directly.
@@ -328,29 +337,31 @@ Quotation PDFs must be deterministic and server-generated from stored data (neve
 
 Documented in `.env.example` with **placeholders only**. Server variables are validated at boot (the process must fail fast if required values are missing or malformed).
 
-| Variable                                                                                                                     | Purpose                                                       | Notes                                                     |
-| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------- |
-| `NODE_ENV`                                                                                                                   | `development` \| `test` \| `production`                       |                                                           |
-| `PORT`                                                                                                                       | API port                                                      |                                                           |
-| `CLIENT_ORIGIN`                                                                                                              | Allowed CORS origin(s)                                        | Exact origins, no wildcard in production                  |
-| `DATABASE_URL`                                                                                                               | Supabase Postgres connection string (pooled), server only     | Secret                                                    |
-| `DB_SSL`                                                                                                                     | Enable TLS to DB                                              |                                                           |
-| `SUPABASE_URL`                                                                                                               | Project URL                                                   | Not secret                                                |
-| `SUPABASE_PUBLISHABLE_KEY`                                                                                                   | `sb_publishable_…` key (used by the server for sign-in calls) | Public by design; still not shipped to the client         |
-| `SUPABASE_SECRET_KEY`                                                                                                        | `sb_secret_…` key (admin API, invites, bans)                  | **Secret; server only; bypasses RLS**                     |
-| `SESSION_COOKIE_NAME`                                                                                                        | Default `__Host-sid`                                          |                                                           |
-| `SESSION_IDLE_MINUTES`, `SESSION_ABSOLUTE_DAYS`                                                                              | Idle and hard session limits                                  | Values TBD (proposed 30 min / 30 days)                    |
-| `COOKIE_SECURE`                                                                                                              | Force Secure cookies (true except local HTTP dev)             |                                                           |
-| `ALLOW_DUMMY_DATA`                                                                                                           | `true` only in dev/staging; production must be `false`        | Launch gate (§21)                                         |
-| `SHOW_DEMO_BADGE`                                                                                                            | Show "demo data" label in UI/PDF while dummy data is active   |                                                           |
-| `STORAGE_DRIVER`, `STORAGE_LOCAL_PATH`, `STORAGE_BUCKET`, `STORAGE_ENDPOINT`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`     | File storage                                                  | Keys are secret                                           |
-| `MAX_UPLOAD_MB`                                                                                                              | Upload cap                                                    |                                                           |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`                                                              | Email                                                         | Pending REQ-017                                           |
-| `WHATSAPP_NUMBER`                                                                                                            | Public click-to-chat number (digits)                          | Not secret; client-supplied                               |
-| `WHATSAPP_API_TOKEN`, `WHATSAPP_WEBHOOK_SECRET`                                                                              | Business API                                                  | Pending; secret                                           |
-| `LOG_LEVEL`                                                                                                                  | Logging verbosity                                             |                                                           |
-| `RATE_LIMIT_*`                                                                                                               | Rate limit tuning                                             |                                                           |
-| Client (`VITE_*`): `VITE_API_BASE_URL` (normally `/api/v1`), `VITE_SITE_URL`, `VITE_WHATSAPP_NUMBER`, `VITE_SHOW_DEMO_BADGE` | Public build-time values                                      | **Never put secrets in `VITE_*` — they ship to browsers** |
+| Variable                                                                                                                     | Purpose                                                       | Notes                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------ |
+| `NODE_ENV`                                                                                                                   | `development` \| `test` \| `production`                       |                                                              |
+| `PORT`                                                                                                                       | API port                                                      |                                                              |
+| `CLIENT_ORIGIN`                                                                                                              | Allowed CORS origin(s)                                        | Exact origins, no wildcard in production                     |
+| `DATABASE_URL`                                                                                                               | Supabase Postgres connection string for restricted app role   | Secret; runtime only; must not bypass RLS                    |
+| `MIGRATION_DATABASE_URL`                                                                                                     | Privileged direct Postgres connection for Prisma CLI          | Secret; migrations only; never used by API runtime           |
+| `DB_SSL`                                                                                                                     | Enable TLS to DB                                              |                                                              |
+| `SUPABASE_URL`                                                                                                               | Project URL                                                   | Not secret                                                   |
+| `SUPABASE_PUBLISHABLE_KEY`                                                                                                   | `sb_publishable_…` key (used by the server for sign-in calls) | Public by design; still not shipped to the client            |
+| `SUPABASE_SECRET_KEY`                                                                                                        | `sb_secret_…` key (admin API, invites, bans)                  | **Secret; server only; bypasses RLS**                        |
+| `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_NAME`, `SUPER_ADMIN_PASSWORD`                                                              | One-time bootstrap process inputs                             | Temporary shell environment only; never persist or log       |
+| `SESSION_COOKIE_NAME`                                                                                                        | Default `__Host-sid`                                          |                                                              |
+| `SESSION_IDLE_MINUTES`, `SESSION_ABSOLUTE_DAYS`                                                                              | Idle and hard session limits                                  | Values TBD (proposed 30 min / 30 days)                       |
+| `COOKIE_SECURE`                                                                                                              | Must be `true` for the `__Host-` session cookie               | `false` is rejected; localhost development still uses Secure |
+| `ALLOW_DUMMY_DATA`                                                                                                           | `true` only in dev/staging; production must be `false`        | Launch gate (§21)                                            |
+| `SHOW_DEMO_BADGE`                                                                                                            | Show "demo data" label in UI/PDF while dummy data is active   |                                                              |
+| `STORAGE_DRIVER`, `STORAGE_LOCAL_PATH`, `STORAGE_BUCKET`, `STORAGE_ENDPOINT`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`     | File storage                                                  | Keys are secret                                              |
+| `MAX_UPLOAD_MB`                                                                                                              | Upload cap                                                    |                                                              |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`                                                              | Email                                                         | Pending REQ-017                                              |
+| `WHATSAPP_NUMBER`                                                                                                            | Public click-to-chat number (digits)                          | Not secret; client-supplied                                  |
+| `WHATSAPP_API_TOKEN`, `WHATSAPP_WEBHOOK_SECRET`                                                                              | Business API                                                  | Pending; secret                                              |
+| `LOG_LEVEL`                                                                                                                  | Logging verbosity                                             |                                                              |
+| `RATE_LIMIT_*`                                                                                                               | Rate limit tuning                                             |                                                              |
+| Client (`VITE_*`): `VITE_API_BASE_URL` (normally `/api/v1`), `VITE_SITE_URL`, `VITE_WHATSAPP_NUMBER`, `VITE_SHOW_DEMO_BADGE` | Public build-time values                                      | **Never put secrets in `VITE_*` — they ship to browsers**    |
 
 ## 16. Environments
 
@@ -383,33 +394,35 @@ CI (Proposed, host-agnostic; example provider GitHub Actions): on every pull req
 - Module-per-domain layout; shared validation schemas; one place for permission map and tax/pricing logic.
 - Dependencies are minimised and recorded (`Rules.md` §7). Recommended initial libraries and the clear requirement each solves:
 
-| Library (Proposed)                                 | Requirement                                                 |
-| -------------------------------------------------- | ----------------------------------------------------------- |
-| `react-router`                                     | Client routing                                              |
-| `tailwindcss`                                      | Styling (confirmed as "when appropriate")                   |
-| `zod` or `joi` (one only)                          | Request/response validation schemas (JavaScript-compatible) |
-| `helmet`                                           | Security headers                                            |
-| `cors`                                             | CORS control                                                |
-| `express-rate-limit`                               | Abuse prevention                                            |
-| `zod`                                              | Request validation                                          |
-| `pino` (+ `pino-http`)                             | Structured logging                                          |
-| `knex` + `pg`                                      | DB access and migrations                                    |
-| `@supabase/supabase-js` (server only)              | Supabase Auth admin/verification calls                      |
-| `cookie-parser`                                    | Read the session cookie                                     |
-| `multer` (or equivalent)                           | Multipart uploads                                           |
-| `pdfkit`                                           | Quotation PDFs                                              |
-| `vitest` + React Testing Library                   | Frontend tests                                              |
-| `supertest` + test runner                          | API tests                                                   |
-| `react`, `react-dom`                               | UI library (confirmed stack)                                |
-| `vite`                                             | Build tool and dev server (confirmed stack)                 |
-| `@vitejs/plugin-react`                             | React support in Vite (JSX, fast refresh)                   |
-| `@tailwindcss/vite`                                | Tailwind CSS integration for Vite                           |
-| `eslint`, `@eslint/js`, `globals`                  | Linting and environment globals                             |
-| `eslint-plugin-react`, `eslint-plugin-react-hooks` | React and Rules-of-Hooks lint rules (Rules §4)              |
-| `eslint-plugin-jsx-a11y`                           | Accessibility lint rules (WCAG 2.2 AA target, NFR-02)       |
-| `eslint-config-prettier`                           | Stops ESLint and Prettier from conflicting                  |
-| `prettier`                                         | Code formatting                                             |
-| `dotenv`                                           | Local env loading                                           |
+| Library (Proposed)                                 | Requirement                                                                        |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `react-router`                                     | Client routing                                                                     |
+| `tailwindcss`                                      | Styling (confirmed as "when appropriate")                                          |
+| `zod` or `joi` (one only)                          | Request/response validation schemas (JavaScript-compatible)                        |
+| `helmet`                                           | Security headers                                                                   |
+| `cors`                                             | CORS control                                                                       |
+| `express-rate-limit`                               | Abuse prevention                                                                   |
+| `zod`                                              | Request validation                                                                 |
+| `pino` (+ `pino-http`)                             | Structured logging                                                                 |
+| `prisma` + `@prisma/client`                        | DB access and migrations                                                           |
+| `@supabase/supabase-js` (server only)              | Supabase Auth admin/verification calls                                             |
+| `cookie-parser`                                    | Read the session cookie                                                            |
+| `multer` (or equivalent)                           | Multipart uploads                                                                  |
+| `pdfkit`                                           | Quotation PDFs                                                                     |
+| `vitest` + React Testing Library                   | Frontend tests                                                                     |
+| `axe-core`                                         | Automated accessibility checks for component/layout showcases (WCAG 2.2 AA target) |
+| `supertest` + test runner                          | API tests                                                                          |
+| `react`, `react-dom`                               | UI library (confirmed stack)                                                       |
+| `vite`                                             | Build tool and dev server (confirmed stack)                                        |
+| `react-router-dom`                                 | Public/staff route table and auth/permission guards                                |
+| `@vitejs/plugin-react`                             | React support in Vite (JSX, fast refresh)                                          |
+| `@tailwindcss/vite`                                | Tailwind CSS integration for Vite                                                  |
+| `eslint`, `@eslint/js`, `globals`                  | Linting and environment globals                                                    |
+| `eslint-plugin-react`, `eslint-plugin-react-hooks` | React and Rules-of-Hooks lint rules (Rules §4)                                     |
+| `eslint-plugin-jsx-a11y`                           | Accessibility lint rules (WCAG 2.2 AA target, NFR-02)                              |
+| `eslint-config-prettier`                           | Stops ESLint and Prettier from conflicting                                         |
+| `prettier`                                         | Code formatting                                                                    |
+| `dotenv`                                           | Local env loading                                                                  |
 
 Any library not in this list needs a documented purpose before adoption (`Rules.md` §7).
 
@@ -419,7 +432,7 @@ Any library not in this list needs a documented purpose before adoption (`Rules.
 | --- | -------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | 1   | Database                                                                               | Done: Supabase (D-01)                                     |
 | 2   | Auth mechanism                                                                         | Done: Supabase Auth + Express session cookie (D-02, D-03) |
-| 3   | Data access: Knex + pg                                                                 | Confirmed and connection locally verified (15 Dec 2026)  |
+| 3   | Data access: Prisma ORM                                                                | Confirmed (18 Dec 2026); development DB verified (23 Dec 2026); production pending |
 | 4   | SEO rendering: Option B + A                                                            | Pending approval                                          |
 | 5   | File storage provider and PDF engine                                                   | Pending approval                                          |
 | 6   | Email provider (custom SMTP is required for production, REQ-017); hosting/CI (REQ-016) | Pending                                                   |

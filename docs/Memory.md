@@ -2,59 +2,76 @@
 
 Concise progress record. Do not copy other documents into it; link to them. Update after every meaningful milestone, with accurate status only (`docs/Rules.md` §14, §15).
 
-**Last updated:** 17 Dec 2026 (URJ-006 questionnaire prepared; URJ-020 setup validation and secret scan in progress)
+**Last updated:** 23 Dec 2026 (customer migrations applied to development DB; live login verification pending)
 
 ## Current project phase
 
-**Phase 1: Architecture, repository setup and development foundation** (`docs/Phases.md`).
-Phase 0 (client discovery) runs in parallel and does not block the build (dummy-data approach, PRD §19 D-07). It gates launch via URJ-073.
+**Phase 3: Database, authentication and permissions** (`docs/Phases.md`) is in progress. All seven migrations are applied to the confirmed development Supabase database; Prisma reports no pending migrations and an empty schema diff. Production migration status is unverified. The restricted `app_role` runtime and request-scoped RLS are deployed. Supabase confirms public sign-ups are disabled. The selected Super Admin was created/reconciled as an active `super_admin` profile with a matching confirmed Auth user; do not rerun bootstrap. The audit writer now uses a parameterized non-returning insert to avoid RLS `RETURNING` failures. Live login, `/auth/me`, session and full RLS acceptance remain to be verified.
 
 ## Completed ticket IDs
 
-URJ-004 and URJ-005 are Done after review and merge (Rules §16).
+URJ-001, URJ-002 and URJ-003 are Complete. URJ-004 and URJ-005 are Done after review and merge (Rules §16).
 
 ## Implemented, awaiting owner review
 
-| Ticket                                       | State                                                                                                                            |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| URJ-001 Repository bootstrap and `Memory.md` | Implemented 12 Dec 2026. Repository and commit workflow established.                                                             |
-| URJ-002 Client scaffold                      | Implemented and locally verified 13 Dec 2026: dependencies restored, lint, format check and Vite build pass.                     |
-| URJ-003 Server scaffold                      | Implemented and locally verified 13 Dec 2026: app starts, health and ready endpoints respond, lint/tests/format pass.            |
-| URJ-020 Supabase project setup                | Server-side Supabase config validation and client-build secret scan implemented. Dashboard evidence confirms developer org `DevelopWithAnuj's Org`, client/owner `URJAVYA POWER PRIVATE LIMITED`, current Free plan, West EU (Ireland) region, and no backups. The owner supplied answers for planned ownership handover, Pro as the future plan, Mailtrap sandbox SMTP, local redirect, and security settings; live evidence, separate dev/staging projects, exact future plan, backup/PITR, and security settings remain Pending. |
-| URJ-021 Database access layer                 | Prisma ORM, initial schema/migration, RLS setup, startup probe, and database-aware `/ready` implemented; live migration and connection verification remain blocked by the IPv6-only direct database host. |
-| URJ-022 Security middleware baseline          | Helmet headers, exact-origin CORS, fail-closed CSRF checks, configurable trusted proxy, rate limiting, body-size handling, and Zod validation implemented and tested. |
+| Ticket                                     | State                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| URJ-020 Supabase project setup             | Server-side Supabase config validation and client-build secret scan implemented. All seven migrations are applied to the confirmed development database; production migration status is unverified. Live Auth settings confirm `disable_signup: true`. Data API, Auth SMTP, redirects, separate dev/staging projects, future plan, backup/PITR, dashboard security evidence and ownership handover remain pending. |
+| URJ-021 Database access layer              | All seven migrations are applied to the confirmed development database; Prisma reports up-to-date status and an empty schema diff. Prisma CLI uses privileged `MIGRATION_DATABASE_URL`, API uses restricted `app_role`, and startup rejects superuser/RLS-bypass roles. Transaction-local caller-scoped policies replace broad policies. Own-row/no-context RLS probe passed; API startup and readiness now pass through the Supavisor session pooler. Production migration status and full live login/session/invite probes remain pending. |
+| URJ-022 Security middleware baseline       | Helmet headers, exact-origin CORS, fail-closed CSRF checks, configurable trusted proxy, rate limiting, body-size handling, and Zod validation implemented and tested.                                                                                                                                                                                                                                                                                                                                                               |
+| URJ-023 Authentication API                 | Login/logout/`/auth/me`, atomic rotation, parallel-request grace, old-token reuse revocation, owner-approved account/IP throttling and auth audit writes implemented locally. The failed-login RLS `RETURNING` issue was fixed with a parameterized non-returning SQL insert. Live login, `/auth/me`, session and profile-identity verification remain pending. |
+| URJ-024 RBAC middleware and permission map | Provisional permission matrix, deny-by-default auth middleware, own/team/all scope helper, and route declaration checks implemented locally. REQ-015 remains provisional; owner review and live integration are pending.                                                                                                                                                                                                                                                                                                            |
+| URJ-025 Audit log service                  | Redacted audit writes, keyed IP hashes, append-only `app_role` grants and paginated/filterable `audit:read` endpoint implemented. Request-scoped actor policy deployed. Login-scope audit writes now use parameterized non-returning SQL; live authorization and read verification remain pending. |
+| URJ-026 Super Admin bootstrap              | One-time CLI, advisory lock, duplicate-active-admin guard, password policy, compensation and audit write implemented. The PostgreSQL `void` advisory-lock P2010 is fixed, and transient DB-unreachable retries are added. Public sign-ups are off. The selected identity now has a matching confirmed Auth user and active `super_admin` profile; do not rerun bootstrap. |
+| URJ-027 User management API                | Invite/list/update/role/disable endpoints, one-hour hashed invite links (D-12), role limits, last-Super-Admin protection, session revocation, audit events and recovery-link generation implemented locally. Frontend invite/recovery flows are tracked under URJ-028/030; production SMTP delivery, full role-by-endpoint checks, and live DB/Auth validation remain pending. |
+| URJ-028 Frontend authentication             | Login, session bootstrap/logout, invitation acceptance, password recovery/reset pages, and route/permission guards implemented locally. Live Supabase login/reset acceptance remains pending. |
+| URJ-029 Staff dashboard and user management | Responsive role-aware staff shell and dashboard, user list/invite/disable flows implemented locally. Live end-to-end CRUD acceptance remains pending. |
+| URJ-030 Password recovery                  | Recovery UI and API flow implemented; Mailtrap sandbox verification passed. Live Supabase recovery-email delivery and reset execution remain pending. |
+| URJ-009 Design tokens and Tailwind theme   | Implemented locally with the dev-only showcase, licensed self-hosted fonts, and automated contrast coverage. Ticket acceptance checks pass; global review/merge remains pending.                                                                                                                                                                                                                                                                                                                                                    |
 
 ## Current ticket and files
 
 **URJ-002 is implemented.** `client/package.json` and `client/package-lock.json` contain React, Vite, Tailwind CSS, ESLint and Prettier dependencies. `client/src/main.jsx`, `client/src/App.jsx`, `client/src/styles/index.css`, `vite.config.js`, `eslint.config.js`, Prettier configuration and placeholder application are in place.
 
+**URJ-009 is implemented locally.** Tailwind CSS v4 tokens are defined in `client/src/styles/tokens.css` and imported by `client/src/styles/index.css`. The `/_dev/tokens` development path shows token-driven colors, typography, spacing and radii. Inter and Poppins Latin WOFF2 files and SIL OFL licenses are self-hosted under `client/public/fonts/`. Focused contrast tests cover text and essential control-boundary pairs; see the frontend spec for measurements.
+
+**URJ-010 is implemented locally.** The reusable primitives and component showcase cover button, form, status, modal, loading, empty/error, table and pagination states. Interaction and ARIA tests, modal focus/Escape tests and the component-showcase axe scan pass locally.
+
+**URJ-011 is implemented locally.** `PublicLayout`, the responsive header, skip link, Products disclosure, portaled mobile drawer, pinned Contact CTA, and configured-only footer are in place. The supplied favicon/logo image set is used in browser tabs, the header wordmark and mobile drawer; the visible company name is `URJAVYA POWER PRIVATE LIMITED`. Desktop/mobile browser checks found no horizontal overflow at 360/768/1024/1280, and drawer focus/Escape/scroll-lock behavior is verified.
+
+**Client verification (22 Dec 2026):** the client suite passed 31/31 tests, ESLint passed, the Vite production build passed, and `npm audit --prefix client --audit-level=moderate` reported zero vulnerabilities.
+
 **URJ-003 is implemented.** The server now uses `server/src/app.js` for Express app construction and `server/src/server.js` for process startup. Configuration, middleware, routes and utilities are separated under `server/src/config/`, `server/src/middleware/`, `server/src/routes/` and `server/src/utils/`. Integration and unit tests are under `server/tests/`.
 
-**URJ-004 test tooling is implemented and locally verified.** Client `npm test` runs the sample React component test with Vitest and React Testing Library; `npm run test:coverage` produces a V8 report. Server uses Node's built-in test runner with Supertest for API integration tests; tests are separated under `server/tests/unit/` and `server/tests/integration/`. `npm test` passes 28 tests and `npm run test:coverage` produces a native V8 coverage report.
+**URJ-004 test tooling is implemented and locally verified.** Client `npm test` runs Vitest and React Testing Library; the current client suite passes 31 tests, and `npm run test:coverage` produces a V8 report. Server uses Node's built-in test runner with Supertest for API integration tests; tests are separated under `server/tests/unit/` and `server/tests/integration/`. The current server suite passes 105 tests, and `npm run test:coverage` produces a native V8 coverage report.
 
 **URJ-005 workflow is implemented and accepted.** `.github/workflows/ci.yml` runs on pull requests and pushes to `main`, installing locked dependencies and running lint, format, tests, builds, high/critical audits, and Gitleaks. Commit `fc97915` isolates server test database settings. PR #3 merged to `main`; its `verify` and `secret scan` checks passed, and the post-merge `main` workflow passed. The active `main` ruleset requires PRs and both checks, blocks force-pushes/deletion, and has no bypass actors. The intentional failing-test demo in PR #4 produced a failed `verify`, passing `secret scan`, and a disabled merge button; PR #4 was closed without merging and its temporary branch deleted.
 
-**Prisma database access is implemented locally.** The Express server uses Prisma Client with the server-only `DATABASE_URL`, startup runs `SELECT 1`, and graceful shutdown disconnects Prisma. `/api/v1/ready` runs the same probe and returns `database: ok` or a safe `503 SERVICE_UNAVAILABLE`. The initial Prisma migration creates the base tables and enables RLS. Live migration and connection verification remain blocked in the current Windows environment because the direct Supabase database host is IPv6-only and this network has no IPv6 route.
+**Database runtime/RLS status (23 Dec 2026):** API uses `app_role` (`BYPASSRLS=false`) through the Supavisor session pooler; startup checks role attributes and `/api/v1/ready` has returned `database: ok`. Prisma CLI retains separate privileged `MIGRATION_DATABASE_URL`; configured Auth, runtime DB and migration DB project refs match. The fifth migration replaces broad policies with transaction-local caller-scoped policies and revokes table grants from `PUBLIC`, `anon`, and `authenticated`. The two customer migrations were applied to the confirmed development database; Prisma status is up to date and the schema diff is empty. Production migration status remains unverified. A live rollback-only test confirmed own-profile isolation and no rows visible without scope. The selected Super Admin profile and confirmed Auth user were reconciled to the same ID. Full login/session/invite checks remain pending. Supabase settings confirm `disable_signup: true`.
 
 **URJ-001** files and repository controls are established: `.gitignore`, `.editorconfig`, `.nvmrc` (`26`), `.env.example`, `README.md`, `docs/Memory.md`, client/server package roots and documentation. The documentation package remains in `docs/`.
 
 ## Important approved decisions
 
-Full list with dates: `docs/PRD.md` §19 (D-01 to D-10). In short: Supabase Postgres and Supabase Auth; Express-issued HttpOnly per-device session cookie, no Supabase token in the browser; staff email and password only; sign-ups off, Data API off, RLS on; site and `/api` on one domain; MFA is P2; build with dummy data first and replace before launch. The owner confirmed no company affiliation with the reference company; the stated similarity is solar-panel design and work. This does not approve reuse of its content or branding.
+Full list with dates: `docs/PRD.md` §19 (D-01 to D-12). In short: Supabase Postgres and Supabase Auth; Express-issued HttpOnly per-device session cookie, no Supabase token in the browser; staff email and password only; sign-ups off, Data API off, RLS on; site and `/api` on one domain; MFA is P2; build with dummy data first and replace before launch. Login throttle policy is owner-approved; staff invite links expire after one hour. The owner confirmed no company affiliation with the reference company; the stated similarity is solar-panel design and work. This does not approve reuse of its content or branding.
 Reading D-03 to D-06 as accepted was an interpretation of a bare "go"; the owner may correct it.
 
 Implementation choice made in URJ-001 (not an owner decision): `.nvmrc` pins Node **26**. Nodejs.org lists v26 as LTS (entered LTS Oct 2026; v24 and v22 are also LTS). It has **not** been tested with the project toolchain; URJ-002 must verify it. Fallback: 24.
 
 ## Known bugs and blockers
 
-| #    | Item                                                                                                            | Affects                    |
-| ---- | --------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| B-02 | **Resolved for local validation 13 Dec 2026:** packages were installed and registry access worked.              | URJ-002, URJ-003           |
-| B-03 | Toolchain validation was local; runtime use of the repository's pinned Node 26 is not yet separately confirmed. | URJ-002 to URJ-005         |
-| B-04 | Supabase Postgres connection succeeds locally. Dashboard evidence confirms developer org `DevelopWithAnuj's Org`, client/owner `URJAVYA POWER PRIVATE LIMITED`, current Free plan, West EU (`eu-west-1`) region, and no backups. The owner supplied answers for planned ownership handover, Pro as the future plan, Mailtrap sandbox SMTP, local redirect, and security settings. Separate dev/staging projects, exact future plan, production backup/PITR, and live security evidence remain (REQ-031). | URJ-020 and Phase 3 |
-| B-05 | SEO rendering strategy (Architecture §6.2) not approved.                                                        | URJ-012, URJ-019           |
+| #    | Item                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Affects                      |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| B-02 | **Resolved for local validation 13 Dec 2026:** packages were installed and registry access worked.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | URJ-002, URJ-003             |
+| B-03 | This machine runs Node v24.22.3; `.nvmrc` pins Node 26, which has not been validated with the toolchain.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | URJ-002 to URJ-005           |
+| B-04 | Direct Supabase Postgres connections have intermittently failed with `P1001`; local runtime connectivity was restored by switching `DATABASE_URL` to the Supavisor session pooler. API startup, restricted role assertion, and `/api/v1/ready` now pass. Prior owner runtime output (15 Dec) showed startup and health success but `/ready` reported `database: not_configured`; it did not verify DB readiness. Dashboard evidence confirms developer org `DevelopWithAnuj's Org`, client/owner `URJAVYA POWER PRIVATE LIMITED`, current Free plan, West EU (`eu-west-1`) region, and no backups. Separate dev/staging projects, exact future plan, production backup/PITR, and live security evidence remain (REQ-031). | URJ-020, URJ-021 and Phase 3 |
+| B-07 | Request-scoped RLS migration is deployed; API startup verifies restricted `app_role` and the own-row/no-context probe passed. Full live login/session/invite policy checks remain pending. | URJ-020, URJ-021, URJ-023, URJ-025 |
+| B-08 | **Resolved (22 Dec 2026):** Supabase Auth reports `disable_signup: true`. The selected initial account exists in Auth and as an active profile. | URJ-020, URJ-023, URJ-026, URJ-027 |
+| B-09 | **Resolved (23 Dec 2026):** the Super Admin profile and confirmed Auth user were reconciled to the same ID. Do not rerun bootstrap or share passwords in chat. Live login/session verification remains pending. | URJ-021, URJ-023, URJ-026 |
+| B-05 | SEO rendering strategy (Architecture §6.2) not approved.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | URJ-012, URJ-019             |
+| B-06 | Client `npm run format:check` currently reports five files. They were not changed while checking URJ-001–003.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | URJ-002, URJ-005             |
 
-No defects are known in the verified client scaffold or server foundation.
+The client scaffold/test/lint/build and server test/lint/build pass locally; see the verification record below. Supabase sign-ups are disabled and request-scoped RLS is deployed. The initial Super Admin profile and confirmed Auth user have matching IDs. Live login, `/auth/me`, session and full RLS acceptance remain pending.
 
 ## Pending client decisions
 
@@ -64,31 +81,67 @@ Content and brand: REQ-006 permissions to use reference-company content/branding
 
 ## Next recommended action
 
-**In progress:** URJ-006 client discovery and blocker resolution. The owner clarified there is no company affiliation with the reference company; the stated similarity is solar-panel design and work. A plain-language client questionnaire is prepared in `docs/CLIENT_DISCOVERY_QUESTIONNAIRE.md` and `docs/CLIENT_DISCOVERY_QUESTIONNAIRE.pdf`. Permission to reuse reference-site material and the remaining URJ-006 decisions are Pending; the ticket is not complete until client answers and acknowledgement are recorded. URJ-020 Supabase setup and hardening is also in progress: server-side configuration validation and the client-build secret scan are implemented, but live dashboard security evidence remains Pending. Continue URJ-021 database-aware readiness, migrations, and integration tests. Collect real content through URJ-007. URJ-004 and URJ-005 are merged and complete.
+**Phase 3 implementation:** URJ-023–030 are implemented locally and covered by passing tests. All seven migrations are applied to the confirmed development database; production migration status is unverified. API runtime uses restricted `app_role` through the session pooler, and one live own-row/no-context RLS check passed. Public sign-ups are disabled and the Super Admin profile/Auth IDs are reconciled. Next, verify login plus `/auth/me`, active session creation, logout, and the full login/session/invite RLS checks. Supabase Auth/recovery verification, dashboard SMTP/security checks and owner acceptance remain pending.
 
 **URJ-022 security middleware is implemented.** The Express API now uses Helmet headers, exact-origin CORS, fail-closed Origin/Referer and custom-header CSRF checks, configurable trusted-proxy hops, request rate limiting, and Zod validation middleware. Tests cover headers, CORS allow/deny, CSRF, rate limiting, validation, and database readiness.
 
+**URJ-023 session rotation is implemented locally.** Session tokens rotate atomically every 15 minutes; the previous SHA-256 token hashes remain available for the 10-second parallel-request grace and later reuse detection. `/auth/me` refreshes the cookie when a rotation succeeds, and idle expiry never extends beyond the absolute expiry.
+
 ## Latest verification and test results
+
+**Bootstrap connection and advisory-lock fixes on 22 Dec 2026:** Prisma P2010 identified a `$queryRaw` selecting PostgreSQL `void` from `pg_advisory_xact_lock`; all bootstrap and user-lifecycle lock queries now return a boolean scalar. Intermittent pooler reachability caused a later Prisma initialization failure, so the runtime-role check retries only the specific unreachable-database error up to three attempts, and bootstrap invokes that guard before creating an Auth user. The live role preflight passed; server tests passed 107/107, lint and build passed.
+
+**Super Admin/login checks on 22-23 Dec 2026:** read-only checks found an active `super_admin` profile and a confirmed Auth user for the selected email. The profile/Auth IDs were reconciled and live guarded verification confirmed a matching profile ID and active Super Admin. The earlier failed-login audit 500 came from Prisma `create()` emitting `RETURNING`, which conflicted with the admin-only audit SELECT policy. `auditService.record` now uses parameterized `$executeRaw` without `RETURNING`; a rollback-only live login-scope audit write passed. Live login, session, `/auth/me`, logout and full RLS acceptance still need to be recorded.
+
+**Client verification on 22 Dec 2026:** `npm --prefix client test` passed 31/31; client lint and production build passed; the moderate-level dependency audit reported 0 vulnerabilities.
+
+**URJ-028–030 and SMTP verification on 21 Dec 2026:** client tests passed 31/31, client lint/build passed, server tests passed 100/100, server lint/build passed and server/client dependency audits reported 0 vulnerabilities. `npm run verify:smtp` passed with the Mailtrap sandbox. The schema was deployed later that day; Supabase recovery email delivery and owner acceptance remain unverified.
+
+**Supabase schema deployment on 21 Dec 2026:** `npm --prefix server run prisma:migrate` applied all four checked-in migrations. A subsequent `prisma migrate status` reported the schema up to date. A direct `information_schema` query confirmed `_prisma_migrations`, `audit_logs`, `auth_login_attempts`, `files`, `profiles`, `session_token_history`, `sessions` and `user_invites`; `/api/v1/ready` and the Vite API proxy health check both returned HTTP 200. Live Supabase Auth/login and recovery-email flows remain unverified.
+
+**Restricted DB role verification on 21 Dec 2026:** provisioned the existing `app_role` as a login using a generated password stored only in ignored `server/.env`; preserved the privileged connection as `MIGRATION_DATABASE_URL`. Prisma schema validation and migration status passed, server tests passed 100/100, lint passed, API `/ready` returned HTTP 200 using `app_role`, audit UPDATE/DELETE privileges are false, and a policy-less `files` insert was denied with PostgreSQL 42501. Auth/profile counts are zero. Supabase public Auth settings report `disable_signup: false`; no user identities were retrieved.
+
+**Request-scoped RLS and Nodemon on 22 Dec 2026:** deployed `20261221000000_request_scoped_rls`; runtime role assertion, `AsyncLocalStorage` database context and login/session/invite policies added. A live rollback-only probe verified own-profile isolation and no rows visible without scope. Full server suite passed 105/105, lint/build/Prisma validation passed. Nodemon dev script added; transitive audit advisories fixed and server audit reports 0 vulnerabilities. Expanded live probes and API startup encountered intermittent `P1001`. At that point public sign-ups were disabled and the initial admin identity was selected, but live bootstrap/identity reconciliation was not complete.
+
+**Runtime connectivity recovery on 22 Dec 2026:** direct database connections continued to fail intermittently, so local `DATABASE_URL` was switched to the Supavisor session pooler using the restricted `app_role`; `MIGRATION_DATABASE_URL` remains unchanged. Three consecutive Prisma connections passed, Nodemon logged the database role check and started on port 4000, `/api/v1/ready` returned HTTP 200 with `database: ok`, and Vite at `http://localhost:5173/` plus its API readiness proxy returned HTTP 200. Server tests passed 105/105; lint, build, and moderate-level dependency audit passed (zero advisories). Full live login/session/invite RLS checks and admin bootstrap remain pending.
+
+**URJ-001–003 final acceptance retest on 21 Dec 2026:** URJ-001 repository structure, ignore rules, environment template, documentation and secret-pattern controls are complete. URJ-002 client scaffold passed 24/24 tests, client lint and production build. URJ-003 server scaffold passed 94/94 tests, server lint and syntax build. No commit or merge was created; the ticket statuses were updated in documentation only.
 
 **URJ-021 Prisma verification on 18 Dec 2026:**
 
-| Check | Result |
-|---|---|
-| Server tests | `npm test` passed 33/33 tests, including database-aware readiness success/failure cases. |
-| Server lint and syntax build | `npm run lint` and `npm run build` passed. |
-| Prisma schema and client | `prisma validate` passed and `prisma generate` generated the client successfully. |
-| Server dependency audit | `npm audit --audit-level=high` reported 0 vulnerabilities. |
-| Live migration/startup probe | `npm run prisma:migrate` and `npm start` were attempted but failed with `P1001` because the direct database host is IPv6-only and this Windows network has no IPv6 route. |
+| Check                        | Result                                                                                                                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server tests                 | `npm test` passed 33/33 tests, including database-aware readiness success/failure cases.                                                                                  |
+| Server lint and syntax build | `npm run lint` and `npm run build` passed.                                                                                                                                |
+| Prisma schema and client     | `prisma validate` passed and `prisma generate` generated the client successfully.                                                                                         |
+| Server dependency audit      | `npm audit --audit-level=high` reported 0 vulnerabilities.                                                                                                                |
+| Live migration/startup probe | At the time of this earlier verification, five migrations had deployed (latest: request-scoped RLS). The two customer migrations were applied on 23 Dec 2026 to the confirmed development database; all seven are now applied there. Own-row/no-context policy probe passed with temporary records rolled back. Direct DB reachability later failed with P1001, but runtime connectivity was restored through the Supavisor session pooler and `/api/v1/ready` now returns HTTP 200. Full live auth/session/invite policies remain unverified. |
 
 **URJ-022 security middleware verification on 19 Dec 2026:**
 
-| Check | Result |
-|---|---|
-| Server tests | `npm test` passed 40/40 tests. |
-| Server lint and syntax build | `npm run lint` and `npm run build` passed. |
-| Server dependency audit | `npm audit --audit-level=high` reported 0 vulnerabilities. |
-| Targeted formatting | Prettier passed for all touched server files. |
-| Full format check | Not green because unrelated pre-existing files remain unformatted; no unrelated files were changed. |
+| Check                        | Result                                                                                              |
+| ---------------------------- | --------------------------------------------------------------------------------------------------- |
+| Server tests                 | `npm test` passed 40/40 tests.                                                                      |
+| Server lint and syntax build | `npm run lint` and `npm run build` passed.                                                          |
+| Server dependency audit      | `npm audit --audit-level=high` reported 0 vulnerabilities.                                          |
+| Targeted formatting          | Prettier passed for all touched server files.                                                       |
+| Full format check            | Not green because unrelated pre-existing files remain unformatted; no unrelated files were changed. |
+
+**URJ-001–003 verification on 19 Dec 2026:** `.gitignore` checks confirmed env files, dependencies, logs, uploads, build output, dumps and private keys are ignored; the earlier repository secret-pattern scan is recorded above. Client `npm test` passed 1/1, lint and build passed; `format:check` reports the five files in B-06. The final server suite passed 94/94, lint, syntax build and Prisma validation passed. Node v24.22.3 is active; `.nvmrc` pins v26 and is not validated here. No fresh-clone install (`npm ci`) or live server startup was run during this check.
+
+**URJ-023 local verification on 19 Dec 2026:** `npm test` passed 59/59; `npm run lint`, `npm run build`, Prisma validation/client generation and targeted Prettier checks passed. At that time live migration and database-backed behavior were unverified; the migrations were subsequently deployed on 21 Dec 2026. Live Supabase Auth/login behavior remains unverified.
+
+**URJ-024 local verification on 19 Dec 2026:** full server suite passed 69/69, lint/build/Prisma validation and targeted formatting passed. The permission matrix is provisional; no live DB authorization test was possible.
+
+**URJ-009 local verification on 19 Dec 2026:** `npm --prefix client test -- --reporter=verbose` passed 14/14; `npm --prefix client run lint`, `npm --prefix client run build`, targeted Prettier check and `npm audit --prefix client --audit-level=high` passed (0 vulnerabilities). The build output contains all four font files and both license files. Contrast ratios and thresholds are recorded in Frontend Spec §4. No manual viewport or screen-reader review was in scope.
+
+**URJ-025 local verification on 19 Dec 2026:** targeted audit and route-registry tests passed 10/10; the final full server suite passed 94/94; lint/build, Prisma validation, targeted formatting and `npm audit --audit-level=high` passed (0 vulnerabilities). The full server format check still flags 13 unrelated files. Migrations were subsequently deployed on 21 Dec 2026; app-role grant and live authorization behavior remain unverified.
+
+**URJ-026 local verification on 19 Dec 2026:** bootstrap tests cover creation, duplicate prevention/explicit override, password policy and compensation on profile/audit failures. The full server suite passed 94/94, lint/build, Prisma validation/client generation, targeted formatting, and `npm audit --audit-level=high` passed (0 vulnerabilities). Live Supabase Auth/Admin API and transactional behavior remain unverified.
+
+**URJ-027 local verification on 19 Dec 2026:** server suite passed 94/94; lint/build, Prisma validation/client generation, targeted Prettier checks and high-severity dependency audit passed (0 vulnerabilities). Tests cover one-hour invite expiry/reuse/resend, role restrictions, manager validation, recovery-link authorization, last-Super-Admin prevention, pending-invite revocation, session revocation, and compensation for audit failures. Full format check reports 13 unrelated files; migrations were applied on 21 Dec, while live Supabase Auth and SMTP email delivery remain unverified.
+
+**URJ-010–011 local verification on 20 Dec 2026:** the complete frontend suite passed 24/24 tests; lint, production build and targeted Prettier checks passed, and `npm audit --audit-level=high` reported 0 vulnerabilities. Axe ran against the component and public layouts with the JSDOM canvas-only color scan disabled; token relative-luminance checks cover text/UI contrast separately. Browser checks at 360/768/1024/1280 showed no horizontal overflow, the desktop menu appeared at `lg`, the mobile drawer opened and trapped focus, Escape restored focus, scroll lock released, Products expanded, and the pinned Contact CTA remained visible. The favicon/logo asset set and full company name are used in the browser metadata, header and drawer.
 Run on 12 Dec 2026 in the sandbox (real output, not assumed):
 
 | Check                                                                                                                                                                                                                                            | Result                                                                                                                                    |
@@ -113,26 +166,26 @@ Run on 12 Dec 2026 in the sandbox (real output, not assumed):
 
 **Owner-provided runtime verification on 15 Dec 2026:**
 
-| Check | Result |
-|---|---|
-| Database startup probe | Log reports `database connection verified` after `SELECT 1`. |
-| Express startup | Log reports listening on `127.0.0.1:4000` in development. |
-| Health endpoint | `GET /api/v1/health` returned HTTP 200. |
-| Ready endpoint | `GET /api/v1/ready` returned HTTP 200; current handler still reports `database: not_configured`, so this does not verify database readiness. |
+| Check                  | Result                                                                                                                                       |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database startup probe | Log reports `database connection verified` after `SELECT 1`.                                                                                 |
+| Express startup        | Log reports listening on `127.0.0.1:4000` in development.                                                                                    |
+| Health endpoint        | `GET /api/v1/health` returned HTTP 200.                                                                                                      |
+| Ready endpoint         | `GET /api/v1/ready` returned HTTP 200; current handler still reports `database: not_configured`, so this does not verify database readiness. |
 
 **URJ-004 test tooling verification on 15 Dec 2026:**
 
-| Check | Result |
-|---|---|
-| Client component test and coverage | `npm test` passed 1 test; `npm run test:coverage` reported 100% coverage for `App.jsx`. |
-| Server unit and API integration tests | `npm test` passed 28/28 tests using Supertest for API requests. |
-| Server coverage | `npm run test:coverage` passed; Node's V8 report showed 95.66% line coverage overall. |
+| Check                                 | Result                                                                                  |
+| ------------------------------------- | --------------------------------------------------------------------------------------- |
+| Client component test and coverage    | `npm test` passed 1 test; `npm run test:coverage` reported 100% coverage for `App.jsx`. |
+| Server unit and API integration tests | `npm test` passed 28/28 tests using Supertest for API requests.                         |
+| Server coverage                       | `npm run test:coverage` passed; Node's V8 report showed 95.66% line coverage overall.   |
 
 **URJ-005 local workflow-command verification on 15 Dec 2026:**
 
-| Package | Result |
-|---|---|
-| Client | `npm ci`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build`, and `npm audit --audit-level=high` passed; 0 vulnerabilities. |
-| Server | `npm ci`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build`, and `npm audit --audit-level=high` passed; 28 tests, 0 vulnerabilities. |
+| Package | Result                                                                                                                                                 |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Client  | `npm ci`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build`, and `npm audit --audit-level=high` passed; 0 vulnerabilities.           |
+| Server  | `npm ci`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build`, and `npm audit --audit-level=high` passed; 28 tests, 0 vulnerabilities. |
 
 Hosted workflow on URJ-005 PR #3 (16 Dec 2026): `verify` and `secret scan` passed; the post-merge `main` workflow also passed. Intentional failure demo PR #4: `verify` failed, `secret scan` passed, and GitHub disabled merging because a required check failed. The demo PR was closed without merging and its branch deleted. Owner-run `npm --prefix server test` on 16 Dec 2026 passed 28/28 tests. README setup guidance merged in PR #6. Not run: database integration (not yet in scope) and production deployment.

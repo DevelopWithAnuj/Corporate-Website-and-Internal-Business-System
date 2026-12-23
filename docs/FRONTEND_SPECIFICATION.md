@@ -14,16 +14,16 @@ Stack (Confirmed): React + JavaScript + Vite + HTML/CSS, Tailwind CSS where appr
 
 **None of the following has been supplied. Nothing below is a real URJAVYA brand element.**
 
-| Needed | Status | Fallback until supplied |
-|---|---|---|
-| Logo (SVG preferred; light/dark; favicon; social preview image) | Missing — REQ-008 | Text wordmark "URJAVYA POWER" set in the heading font; clearly marked as temporary |
-| Brand colours and usage guidelines | Missing | Provisional tokens in §4 |
-| Typeface preference | Missing | Open-licence fonts in §4 |
-| Company details (address, phones, emails, GST/CIN, social links) | Missing — REQ-009 | Empty-state placeholders labelled `TBD`; never fake data |
-| Photography/illustrations (projects, team, facilities) | Missing | Neutral abstract/pattern placeholders; no stock photo of "real" people presented as staff |
-| Leadership, awards, certificates (names, images, documents, permissions) | Missing — REQ-010 | Pages built with data-driven components that render a clear "content pending" state in development only |
-| Product data (categories, specs, images) | Missing — REQ-007 | Admin-driven; empty catalogue state |
-| Tone of voice and copy | Missing | Plain, factual English; no unverifiable superlatives or numerical claims |
+| Needed                                                                   | Status                                                                                                                                                           | Fallback until supplied                                                                                 |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Logo (SVG preferred; light/dark; favicon; social preview image)          | Favicon image set is present in `client/public/favicons/` (owner directed use); full SVG/light-dark lockups and social preview image remain unprovided — REQ-008 | Use the supplied icon beside the text wordmark "URJAVYA POWER"; do not invent alternate logo artwork    |
+| Brand colours and usage guidelines                                       | Missing                                                                                                                                                          | Provisional tokens in §4                                                                                |
+| Typeface preference                                                      | Missing                                                                                                                                                          | Open-licence fonts in §4                                                                                |
+| Company details (address, phones, emails, GST/CIN, social links)         | Missing — REQ-009                                                                                                                                                | Empty-state placeholders labelled `TBD`; never fake data                                                |
+| Photography/illustrations (projects, team, facilities)                   | Missing                                                                                                                                                          | Neutral abstract/pattern placeholders; no stock photo of "real" people presented as staff               |
+| Leadership, awards, certificates (names, images, documents, permissions) | Missing — REQ-010                                                                                                                                                | Pages built with data-driven components that render a clear "content pending" state in development only |
+| Product data (categories, specs, images)                                 | Missing — REQ-007                                                                                                                                                | Admin-driven; empty catalogue state                                                                     |
+| Tone of voice and copy                                                   | Missing                                                                                                                                                          | Plain, factual English; no unverifiable superlatives or numerical claims                                |
 
 All images must be client-owned or properly licensed; do not use the reference site's assets or images hosted on third-party demo servers.
 
@@ -32,7 +32,7 @@ All images must be client-owned or properly licensed; do not use the reference s
 Condensed from `PRD.md` Appendix A. **Limits of the audit:** pages were fetched as text; visual rendering, animations, interactions, floating widgets, responsive behaviour and the login-protected CRM were **not** observed.
 
 Observed (text-level): top contact strip; main menu with dropdown groups; hero with a primary call to action; product category tiles and carousel; product cards with size/price information; FAQ accordion; short contact form (name, phone, email, message); careers page with culture text, application form with resume upload and an openings list; footer with link groups.
-Adopted as *patterns only*: persistent access to contact information, a clear primary CTA, category-led product discovery, FAQ for objection handling, short forms, separate careers form.
+Adopted as _patterns only_: persistent access to contact information, a clear primary CTA, category-led product discovery, FAQ for objection handling, short forms, separate careers form.
 Not adopted: its copy, imagery, claims, pricing/subsidy figures, theme styling, shopping-cart flow.
 
 ## 3. Original design direction for URJAVYA POWER
@@ -45,22 +45,36 @@ Principles: **clarity** (one primary action per view), **credibility** (only ver
 
 Tokens are defined once as CSS custom properties and mapped into the Tailwind theme (URJ-009). Component code references tokens, never raw hex values.
 
-| Token | Proposed value | Purpose |
-|---|---|---|
-| `--color-primary-900` | `#0B2540` | Headings, header/footer background |
-| `--color-primary-700` | `#12507B` | Links, primary buttons |
-| `--color-primary-100` | `#E6F0F7` | Tinted surfaces |
-| `--color-accent-500` | `#F2A900` | Highlights/CTA accents (amber, "energy") |
-| `--color-accent-700` | `#B37A00` | Accent text/borders on light backgrounds |
-| `--color-neutral-900` | `#111827` | Body text |
-| `--color-neutral-600` | `#4B5563` | Secondary text |
-| `--color-neutral-200` | `#E5E7EB` | Borders |
-| `--color-neutral-50` | `#F9FAFB` | Page background alt |
-| `--color-success` / `warning` / `danger` / `info` | `#15803D` / `#B45309` / `#B91C1C` / `#1D4ED8` | Status colours (always paired with icon + text) |
+| Token                                             | Proposed value                                | Purpose                                                    |
+| ------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------- |
+| `--color-primary-900`                             | `#0B2540`                                     | Headings, header/footer background                         |
+| `--color-primary-700`                             | `#12507B`                                     | Links, primary buttons                                     |
+| `--color-primary-100`                             | `#E6F0F7`                                     | Tinted surfaces                                            |
+| `--color-accent-500`                              | `#F2A900`                                     | Highlights/CTA accents (amber, "energy")                   |
+| `--color-accent-700`                              | `#8A5E00`                                     | Contrast-safe accent text on light backgrounds             |
+| `--color-neutral-900`                             | `#111827`                                     | Body text                                                  |
+| `--color-neutral-600`                             | `#4B5563`                                     | Secondary text                                             |
+| `--color-neutral-400`                             | `#7D8793`                                     | Contrast-safe control borders                              |
+| `--color-neutral-200`                             | `#E5E7EB`                                     | Decorative dividers only; not essential control boundaries |
+| `--color-neutral-50`                              | `#F9FAFB`                                     | Page background alt                                        |
+| `--color-success` / `warning` / `danger` / `info` | `#15803D` / `#B45309` / `#B91C1C` / `#1D4ED8` | Status colours (always paired with icon + text)            |
 
-These are **placeholders**, not brand colours. Their contrast pairs must be measured with a checker in URJ-009 and adjusted until text ≥ 4.5:1 and UI components ≥ 3:1. No contrast results are claimed here.
+These are **placeholders**, not brand colours. Automated WCAG relative-luminance checks are in `client/src/__tests__/tokens.test.js`. Recorded ratios:
 
-**Typography (Proposed):** Inter (body/UI) and Poppins (headings) — both open-licence; self-hosted with `font-display: swap`; system-font fallback stack. Scale (rem): 0.875 / 1 / 1.125 / 1.25 / 1.5 / 1.875 / 2.25 / 3. Body 16 px minimum, line-height 1.5–1.7, measure ≤ 75 characters. Currency/number display uses tabular figures in tables.
+| Foreground / background                       |                    Contrast |       Threshold |
+| --------------------------------------------- | --------------------------: | --------------: |
+| Primary 900 / white                           |                     15.52:1 |      4.5:1 text |
+| Primary 700 / white                           |                      8.54:1 |      4.5:1 text |
+| Neutral 900 / white                           |                     17.74:1 |      4.5:1 text |
+| Neutral 600 / white                           |                      7.56:1 |      4.5:1 text |
+| Accent 700 / white                            |                      5.70:1 |      4.5:1 text |
+| Success / warning / danger / info / white     | 5.02 / 5.02 / 6.47 / 6.70:1 |      4.5:1 text |
+| Primary 900 / accent 500                      |                      7.72:1 |      4.5:1 text |
+| Neutral 400 / white; neutral 400 / neutral 50 |               3.65 / 3.49:1 | 3:1 UI boundary |
+
+`--color-accent-700` was darkened from its proposed `#B37A00` (3.68:1 on white), and `--color-neutral-400` was added for essential control boundaries. The original neutral 200 remains suitable only for non-essential dividers (1.24:1 on white). Measurements are automated token-pair checks, not a full accessibility audit.
+
+**Typography (Proposed):** Inter (variable 100–900 for body/UI) and Poppins (500/600/700 for headings) — both SIL Open Font License; Latin WOFF2 subsets are self-hosted in `client/public/fonts/` with their license files and `font-display: swap`; system-font fallback stack. Scale (rem): 0.875 / 1 / 1.125 / 1.25 / 1.5 / 1.875 / 2.25 / 3. Body 16 px minimum, line-height 1.5–1.7, measure ≤ 75 characters. Currency/number display uses tabular figures in tables.
 
 ## 5. Spacing, layout and responsive breakpoints
 
@@ -87,22 +101,22 @@ These are **placeholders**, not brand colours. Their contrast pairs must be meas
 
 Located in `client/src/components/` unless noted. Each has defined states (default, hover, focus, disabled, error where relevant) and accessible names.
 
-| Component | Notes |
-|---|---|
-| `Button` (variants: primary, secondary, ghost, danger; sizes; loading state) | Native `<button>`/`<a>` semantics |
-| `Input`, `Textarea`, `Select`, `Checkbox`, `RadioGroup`, `FileInput` | Wrapped by `FormField` (label, hint, error, `aria-describedby`) |
-| `Card`, `Badge`, `StatusPill` (text + icon + colour) | |
-| `Alert`/`Toast` | `role="alert"` for errors, `role="status"` for success |
-| `Modal`/`ConfirmDialog` | Focus trap, `Esc`, labelled |
-| `Tabs`, `Accordion` (FAQ) | ARIA patterns |
-| `Table`, `Pagination`, `SortHeader`, `FilterBar`, `SearchInput` | Responsive behaviour per §5 |
-| `Spinner`, `Skeleton`, `EmptyState`, `ErrorState` | See §16 |
-| `Breadcrumbs`, `PageHeader`, `Section` | |
-| `SEO` (document title/meta/canonical/Open Graph) | Per-page |
-| `ProtectedRoute`, `RequirePermission` | UX only |
-| `WhatsAppButton` | Builds `wa.me` link from public config |
-| `MoneyText`, `DateText`, `PhoneLink` | Central formatters |
-| `Layouts`: `PublicLayout`, `StaffLayout`, `AuthLayout` | `client/src/layouts/` |
+| Component                                                                    | Notes                                                           |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `Button` (variants: primary, secondary, ghost, danger; sizes; loading state) | Native `<button>`/`<a>` semantics                               |
+| `Input`, `Textarea`, `Select`, `Checkbox`, `RadioGroup`, `FileInput`         | Wrapped by `FormField` (label, hint, error, `aria-describedby`) |
+| `Card`, `Badge`, `StatusPill` (text + icon + colour)                         |                                                                 |
+| `Alert`/`Toast`                                                              | `role="alert"` for errors, `role="status"` for success          |
+| `Modal`/`ConfirmDialog`                                                      | Focus trap, `Esc`, labelled                                     |
+| `Tabs`, `Accordion` (FAQ)                                                    | ARIA patterns                                                   |
+| `Table`, `Pagination`, `SortHeader`, `FilterBar`, `SearchInput`              | Responsive behaviour per §5                                     |
+| `Spinner`, `Skeleton`, `EmptyState`, `ErrorState`                            | See §16                                                         |
+| `Breadcrumbs`, `PageHeader`, `Section`                                       |                                                                 |
+| `SEO` (document title/meta/canonical/Open Graph)                             | Per-page                                                        |
+| `ProtectedRoute`, `RequirePermission`                                        | UX only                                                         |
+| `WhatsAppButton`                                                             | Builds `wa.me` link from public config                          |
+| `MoneyText`, `DateText`, `PhoneLink`                                         | Central formatters                                              |
+| `Layouts`: `PublicLayout`, `StaffLayout`, `AuthLayout`                       | `client/src/layouts/`                                           |
 
 ## 8. Page-by-page layout specifications (public)
 
@@ -143,6 +157,7 @@ Phone validation allows international formats; normalisation rules are defined o
 **Dashboard (`/app`)**: row of metric cards (counts by status, new today, follow-ups due, quotations by status — exact metrics depend on REQ-021 and REQ-004), "My follow-ups" list, recent activity, and a quick "New lead" action. Role scope: Sales Executive = own, Sales Manager = team, admin roles = all.
 
 **Lead table (`/app/leads`)**
+
 - Toolbar: search (name/phone/email), filters (status, owner, source, date range, product), sort, "New lead".
 - Columns: Name (link), Phone, Source, Product, Status (`StatusPill`), Owner, Created, Last activity, actions menu. Selection checkboxes appear only for roles allowed to bulk-assign (Sales Manager and admin roles).
 - Server-side pagination, sorting, filtering; URL query string reflects filters (shareable). Debounced search (300 ms).
@@ -157,6 +172,7 @@ Phone validation allows international formats; normalisation rules are defined o
 **Quotation list (`/app/quotations`)**: table with number, customer/lead, status pill, total, valid-until, owner, updated; filters by status/date/owner.
 
 **Quotation editor (`/app/quotations/:id`)**
+
 - Header: number (server-assigned), status, revision, lead/customer selector.
 - Line items grid: product picker (searchable, from catalogue) or free-text item, description, quantity, unit, unit price, discount, tax (from configured tax rules), line total. Add/remove/reorder rows; keyboard-operable; numeric inputs with proper `inputmode`.
 - Summary panel: subtotal, discount, tax, grand total — **displayed from server calculation**; the UI may show an instant preview but must refresh from the server on save, and the server value wins. Rounding and currency from configuration.
@@ -196,12 +212,12 @@ Phone validation allows international formats; normalisation rules are defined o
 
 Every data-driven view defines all four:
 
-| State | Pattern |
-|---|---|
-| Loading | Skeletons matching layout for lists/cards; spinner only for short actions; `aria-busy`; no layout shift |
-| Empty | Explain why it is empty and what to do next (CTA); distinct "no results for filters" vs "nothing yet" |
-| Success | Inline confirmation or toast (`role="status"`), concise; after form success show clear next steps |
-| Error | Human-readable message, retry action, request ID shown for support (from API envelope); never raw error text; form errors are field-level |
+| State   | Pattern                                                                                                                                   |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Loading | Skeletons matching layout for lists/cards; spinner only for short actions; `aria-busy`; no layout shift                                   |
+| Empty   | Explain why it is empty and what to do next (CTA); distinct "no results for filters" vs "nothing yet"                                     |
+| Success | Inline confirmation or toast (`role="status"`), concise; after form success show clear next steps                                         |
+| Error   | Human-readable message, retry action, request ID shown for support (from API envelope); never raw error text; form errors are field-level |
 
 Additional: offline notice; session-expired modal preserving unsaved work; global error boundary page; permission-denied view (403) distinct from not-found (404).
 
@@ -209,20 +225,20 @@ Additional: offline notice; session-expired modal preserving unsaved work; globa
 
 All calls go through `client/src/services/apiClient.js`, which handles base URL (same origin, `/api/v1`), JSON, error-envelope normalisation, sending the session cookie (`credentials: 'include'`) and the CSRF header, redirect to login on 401, request cancellation, and retry policy for idempotent GETs only. No token is ever kept in the browser.
 
-| Screen / feature | Endpoints (`/api/v1`, Proposed) |
-|---|---|
-| Nav categories, product pages | `GET /product-categories`, `GET /products`, `GET /products/:slug` |
-| Contact / product enquiry | `POST /enquiries` |
-| Careers | `GET /jobs`, `GET /jobs/:slug`, `POST /applications` (multipart) |
-| Auth | `POST /auth/login`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/accept-invite`, `GET /auth/me` |
-| Users | `GET/POST /users`, `PATCH /users/:id`, `POST /users/:id/reset-password` |
-| Leads | `GET/POST /leads`, `GET/PATCH /leads/:id`, `POST /leads/:id/assign`, `GET/POST /leads/:id/activities` |
-| Customers | `GET/POST /customers`, `GET/PATCH /customers/:id`, `POST /leads/:id/convert` |
-| Quotations | `GET/POST /quotations`, `GET/PATCH /quotations/:id`, `POST /quotations/:id/(submit|approve|send|revise)`, `GET /quotations/:id/pdf` |
-| Staff products | `POST/PATCH/DELETE /products`, `POST /products/:id/images` |
-| HR | `POST/PATCH /jobs`, `GET /applications`, `PATCH /applications/:id`, `GET /applications/:id/resume` |
-| Calculator | undefined (REQ-002) |
-| WhatsApp | none for click-to-chat (client-side link) |
+| Screen / feature              | Endpoints (`/api/v1`, Proposed)                                                                                            |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Nav categories, product pages | `GET /product-categories`, `GET /products`, `GET /products/:slug`                                                          |
+| Contact / product enquiry     | `POST /enquiries`                                                                                                          |
+| Careers                       | `GET /jobs`, `GET /jobs/:slug`, `POST /applications` (multipart)                                                           |
+| Auth                          | `POST /auth/login`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/accept-invite`, `GET /auth/me` |
+| Users                         | `GET/POST /users`, `PATCH /users/:id`, `PATCH /users/:id/role`, `POST /users/:id/(invite                                   | disable | reset-password)` |
+| Leads                         | `GET/POST /leads`, `GET/PATCH /leads/:id`, `POST /leads/:id/assign`, `GET/POST /leads/:id/activities`                      |
+| Customers                     | `GET/POST /customers`, `GET/PATCH /customers/:id`, `POST /leads/:id/convert`                                               |
+| Quotations                    | `GET/POST /quotations`, `GET/PATCH /quotations/:id`, `POST /quotations/:id/(submit                                         | approve | send             | revise)`, `GET /quotations/:id/pdf` |
+| Staff products                | `POST/PATCH/DELETE /products`, `POST /products/:id/images`                                                                 |
+| HR                            | `POST/PATCH /jobs`, `GET /applications`, `PATCH /applications/:id`, `GET /applications/:id/resume`                         |
+| Calculator                    | undefined (REQ-002)                                                                                                        |
+| WhatsApp                      | none for click-to-chat (client-side link)                                                                                  |
 
 Endpoint names are provisional and tracked in tickets; the API contract is the source of truth once implemented.
 

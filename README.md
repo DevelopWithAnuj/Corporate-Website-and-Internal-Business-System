@@ -2,7 +2,7 @@
 
 Corporate website plus internal tools (CRM, quotations, calculator, staff dashboard) for URJAVYA POWER PRIVATE LIMITED.
 
-**Status:** Phase 1 foundation, with local Supabase Postgres connectivity verified. Implementation continues ticket by ticket; see `docs/Memory.md` for the live progress record.
+**Status:** Phase 3 (database, authentication and permissions) is in progress. See `docs/Memory.md` for current implementation status and blockers.
 
 > The whole site is first built with **dummy data**. Real data replaces it before launch. Nothing in this repository is real company information until the launch gate (URJ-073) passes. See `docs/DUMMY_DATA_REGISTER.md`.
 
@@ -31,7 +31,7 @@ Not used: Next.js, other frameworks or runtimes, TypeScript (unless approved lat
 ## Prerequisites
 
 - Node.js version from `.nvmrc` (currently **26**, an LTS release line). Use `nvm use` or an equivalent.
-- A Supabase development project and server-only Postgres connection string. Local connectivity is verified; project hardening remains in URJ-020.
+- A Supabase development project and server-only Postgres connection string. Live database connectivity and project hardening remain unverified; see URJ-020/021 in `docs/Memory.md`.
 - Git.
 
 ## Setup
@@ -58,12 +58,17 @@ Install dependencies and configure the server before starting it. The server req
 2. Copy the `CLIENT` block to `client/.env`.
 3. Replace every `CHANGE_ME` with your own value. Never commit `.env` files.
 4. `VITE_*` variables reach every browser, so never put a secret in them.
-5. Set `DATABASE_URL` to the Supabase Postgres connection string and `DB_SSL` to the required TLS setting. Keep the database URL only in `server/.env`; it is not the same as `SUPABASE_URL` or a Supabase API key.
+5. Set `DATABASE_URL` to a Supabase Postgres connection string for the restricted `app_role` (the Supavisor session pooler is suitable if the direct endpoint is unreachable), and `MIGRATION_DATABASE_URL` to a privileged direct connection used only by Prisma CLI migrations. Keep both URLs only in `server/.env`; never run the API with the privileged migration URL. Set `DB_SSL` to the required TLS setting.
 6. Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` in `server/.env`. The publishable key is for server-side sign-in calls; the secret key bypasses RLS and must never be placed in a `VITE_*` variable or client source.
 7. Run `npm --prefix server run check:client-secret` after dependency install. It builds the client and fails if a Supabase secret marker or secret value appears in client source or build output.
-8. Set `TRUST_PROXY_HOPS` to the number of trusted proxy hops, `RATE_LIMIT_MAX` to the request limit, and `RATE_LIMIT_WINDOW_MS` to the rate-limit window. The defaults are 1, 100, and 900000 milliseconds.
+8. Keep `COOKIE_SECURE=true`; the `__Host-` session cookie requires `Secure`, including on localhost development.
+9. Set `TRUST_PROXY_HOPS` to the number of trusted proxy hops, `RATE_LIMIT_MAX` to the request limit, and `RATE_LIMIT_WINDOW_MS` to the rate-limit window. The defaults are 1, 100, and 900000 milliseconds.
 
 The database access layer uses Prisma Client with the PostgreSQL provider. The startup check and `/api/v1/ready` both run `SELECT 1` through Prisma. Apply the checked-in migrations with `npm --prefix server run prisma:migrate`; generate the client with `npm --prefix server run prisma:generate`.
+
+### One-time Super Admin bootstrap
+
+After migrations are applied and Supabase Auth is configured, set `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_NAME`, and `SUPER_ADMIN_PASSWORD` only in the current secure shell environment, then run `npm run bootstrap:super-admin` from `server/`. The password must be at least 12 characters. The script prints no credential values, creates the Auth user and profile under a database advisory lock, and rolls both back if profile creation or the required audit write fails. A second active Super Admin is refused by default; `-- --allow-existing-super-admin` is an explicit override when intentionally creating another. Unset the temporary environment variables immediately afterward. Do not put these bootstrap values in `.env`, source control, or command history.
 
 ## Documentation
 

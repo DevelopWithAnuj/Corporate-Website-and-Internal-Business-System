@@ -37,7 +37,7 @@ test('accepts a valid configuration and applies defaults', () => {
   assert.equal(config.rateLimitWindowMs, 15 * 60 * 1000);
   assert.equal(config.sessionIdleMinutes, 30);
   assert.equal(config.sessionAbsoluteDays, 30);
-  assert.equal(config.cookieSecure, false);
+  assert.equal(config.cookieSecure, true);
   assert.equal(config.sessionCookieName, '__Host-sid');
   assert.deepEqual([...config.clientOrigins], ['http://localhost:5173']);
 });
@@ -147,6 +147,13 @@ test('rejects invalid security and rate-limit configuration', () => {
   assert.match(problems.join('\n'), /SESSION_ABSOLUTE_DAYS/);
   assert.match(problems.join('\n'), /COOKIE_SECURE/);
   assert.match(problems.join('\n'), /SESSION_COOKIE_NAME/);
+});
+
+test('rejects disabling Secure on the __Host- session cookie', () => {
+  assert.match(
+    problemsFor({ ...valid, COOKIE_SECURE: 'false' }).join('\n'),
+    /__Host- cookies require Secure/,
+  );
 });
 
 test('loadEnvFile reads a file when it exists and ignores a missing file', () => {

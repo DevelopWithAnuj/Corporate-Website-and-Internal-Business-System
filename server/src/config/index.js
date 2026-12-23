@@ -161,16 +161,15 @@ export function parseConfig(env = process.env) {
     30,
     problems,
   );
-  const cookieSecure =
-    env.COOKIE_SECURE === undefined || env.COOKIE_SECURE === ''
-      ? isProduction
-      : env.COOKIE_SECURE.toLowerCase() === 'true';
+  const cookieSecure = true;
   if (
     env.COOKIE_SECURE !== undefined &&
     env.COOKIE_SECURE !== '' &&
-    !['true', 'false'].includes(env.COOKIE_SECURE.toLowerCase())
+    env.COOKIE_SECURE.toLowerCase() !== 'true'
   ) {
-    problems.push('COOKIE_SECURE must be true or false');
+    problems.push(
+      'COOKIE_SECURE must be true because __Host- cookies require Secure',
+    );
   }
 
   const sessionCookieName =

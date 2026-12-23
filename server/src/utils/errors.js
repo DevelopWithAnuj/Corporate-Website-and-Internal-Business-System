@@ -25,6 +25,14 @@ export class NotFoundError extends AppError {
   }
 }
 
+export class ConflictError extends AppError {
+  constructor(
+    message = 'The request conflicts with the current resource state.',
+  ) {
+    super({ statusCode: 409, code: 'CONFLICT', message });
+  }
+}
+
 export class ValidationError extends AppError {
   constructor(message = 'Validation failed', details = []) {
     super({ statusCode: 400, code: 'VALIDATION_ERROR', message, details });
@@ -35,7 +43,6 @@ export class ServiceUnavailableError extends AppError {
     super({ statusCode: 503, code: 'SERVICE_UNAVAILABLE', message });
   }
 }
-
 export class CorsError extends AppError {
   constructor(message = 'Origin is not allowed.') {
     super({ statusCode: 403, code: 'ORIGIN_NOT_ALLOWED', message });

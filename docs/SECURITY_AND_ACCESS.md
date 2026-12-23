@@ -19,75 +19,83 @@ Labels follow `PRD.md` §0. Values written `TBD` are undecided and must not be g
 
 ## 2. Assets and main threats (summary)
 
-| Asset | Threats | Primary controls |
-|---|---|---|
-| Staff accounts | Credential stuffing, phishing, session theft | Strong hashing, lockout, rate limits, short-lived tokens, refresh rotation |
-| Leads/customers (personal data) | Unauthorised access, scraping, leakage | RBAC + ownership scoping, audit logs, pagination limits, privacy controls |
-| Quotations/pricing | Tampering, unauthorised discounts | Server-side totals, approval controls, immutability after issue, audit |
-| Resumes/applications | Exposure, malware upload | Private storage, type/size checks, scan hook, authenticated download |
-| Secrets | Leak via repo/logs/client bundle | Env-only secrets, no `VITE_` secrets, scanning |
-| Availability | Spam/DoS | Rate limiting, request size limits, caching of public GETs |
+| Asset                           | Threats                                      | Primary controls                                                           |
+| ------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------- |
+| Staff accounts                  | Credential stuffing, phishing, session theft | Strong hashing, lockout, rate limits, short-lived tokens, refresh rotation |
+| Leads/customers (personal data) | Unauthorised access, scraping, leakage       | RBAC + ownership scoping, audit logs, pagination limits, privacy controls  |
+| Quotations/pricing              | Tampering, unauthorised discounts            | Server-side totals, approval controls, immutability after issue, audit     |
+| Resumes/applications            | Exposure, malware upload                     | Private storage, type/size checks, scan hook, authenticated download       |
+| Secrets                         | Leak via repo/logs/client bundle             | Env-only secrets, no `VITE_` secrets, scanning                             |
+| Availability                    | Spam/DoS                                     | Rate limiting, request size limits, caching of public GETs                 |
 
 ## 3. Authentication and session management
 
 Approved design (Option D, `TECHNICAL_ARCHITECTURE.md` §11): **Supabase Auth checks the password; the Express server issues and controls the session.**
 
-- Staff sign in with **email + password only** (no Google/GitHub). No public registration; Supabase sign-ups are disabled; accounts are created by invitation.
+- Staff sign in with **email + password only** (no Google/GitHub). Staff accounts remain invitation-only. Customers can self-register through the Express API, but their customer-role account stays inactive until its one-time, time-limited email verification succeeds. Supabase public sign-ups stay disabled; staff and customer records are created only through server-controlled flows.
+- A successful customer sign-in opens only the customer portal; staff accounts open only the staff app. The backend permission matrix and database RLS enforce this separation. Customers can read only project records linked to their own profile; only Super Admins and Administrators may create projects or publish progress updates in this initial scope.
 - **The browser never receives a Supabase token** and never uses `supabase-js` for auth. It holds one cookie: `__Host-sid`, a random 256-bit value, flags `HttpOnly; Secure; SameSite=Strict; Path=/`, no `Domain`. Only its SHA-256 is stored server-side. Nothing sensitive goes in `localStorage`/`sessionStorage`.
 - **Per-device sessions** (`sessions` table). Periodic rotation of the cookie value with a short grace window for parallel requests; reuse of an old value outside the window revokes that session.
 - **Limits:** idle timeout (`TBD`, proposed 30 min) and an **absolute lifetime that refresh never extends** (`TBD`, proposed 30 days). Sessions expire server-side; a cleanup job deletes old rows.
 - **Immediate revocation:** logout revokes one session; password change/reset and user disable revoke **all** sessions of that user; every request re-checks `profiles.is_active`.
 - Login errors are generic ("Invalid email or password"); no user enumeration through messages or timing (do the same amount of work for unknown emails).
-- **Lockout without self-DoS:** throttle by account **and** IP with progressive delays instead of a fixed hard lock that anyone can trigger on someone else's account; admins can unlock. Limits are tuned for a shared office IP (a staff team behind one address must not block each other).
+- **Lockout without self-DoS:** throttle by account **and** IP with progressive delays instead of a fixed hard lock that anyone can trigger on someone else's account. Owner-approved 19 Dec 2026: account delay doubles from 1 second to a 30-second cap; IP delay starts only after 50 failed attempts in 15 minutes, doubles from 100 ms to a 2-second cap. There is no hard lockout. Throttle rows contain keyed hashes rather than raw identifiers or IPs, count only the rolling 15-minute window, and expired rows are pruned on login attempts.
 - Super Admin and Administrator **MFA (TOTP) is P2**; keep two Super Admin accounts so one lost device cannot lock the system out; document recovery. Whether Supabase provides backup codes was not confirmed.
 
 ## 4. Role-based access control (RBAC)
 
 ### 4.1 Proposed roles (provisional)
 
-| Role | Intended use |
-|---|---|
-| **Super Admin** | Owner-level: security settings, users of all roles, audit logs, all data |
-| **Administrator** | Operational admin: staff accounts (below Super Admin), products, configuration, all CRM/quotation data |
-| **Sales Manager** | Team lead: team leads/customers/quotations, assignments, approvals (if confirmed) |
-| **Sales Executive** | Individual seller: own leads/customers/quotations |
-| **HR** | Careers: jobs and applications only |
+| Role                | Intended use                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Super Admin**     | Owner-level: security settings, users of all roles, audit logs, all data                               |
+| **Administrator**   | Operational admin: staff accounts (below Super Admin), products, configuration, all CRM/quotation data |
+| **Sales Manager**   | Team lead: team leads/customers/quotations, assignments, approvals (if confirmed)                      |
+| **Sales Executive** | Individual seller: own leads/customers/quotations                                                      |
+| **HR**              | Careers: jobs and applications only                                                                    |
+| **Customer**        | Own account and read-only view of solar project progress                                                |
 
 Roles are stored only in `profiles.role` (server side). **Never read a role from Supabase `user_metadata`** (a signed-in user can edit it), and do not use `app_metadata` for live decisions because it changes only when a token refreshes. Permissions live in one server-side permission map (e.g. `leads:read:own`, `leads:read:team`, `leads:read:all`). Roles are bundles of permissions. Adding or changing a role is a reviewed code change plus a doc update.
+
+The provisional server implementation is in `server/src/modules/auth/permissions.js`. Pending `*` decisions are denied unless the matrix's stated default explicitly grants them: Sales Managers have no price access or lead export; Administrators cannot access candidate applications or resumes. Each scoped route must apply the query-scope helper to its database query; permission checks alone do not enforce record ownership.
+
+The audit log read API is `GET /api/v1/audit-logs`; it requires the `audit:read` permission and supports bounded pagination plus action, entity-type and time-range filters. The server audit service redacts sensitive fields, stores keyed IP hashes, and writes audit rows with a parameterized non-returning INSERT so caller-scoped audit writes do not require SELECT visibility. As of 23 Dec 2026, all seven Prisma migrations are applied to the confirmed development Supabase database, including transaction-local caller-scoped RLS, revocation of table grants from `PUBLIC`, `anon`, and `authenticated`, and customer project access policies. Prisma reported no pending migrations and an empty database/schema diff. This does not verify production state. A live rollback-only test confirmed own-profile isolation and no visibility without request scope; expanded login/session/invite probes remain unverified. Direct database connections had intermittent `P1001` failures, but local runtime connectivity has passed through the Supavisor session pooler. The API role is checked at startup to reject superuser or RLS-bypass connections.
 
 ### 4.2 Role–permission matrix (provisional)
 
 Legend: **✔** all records · **T** own team's records (users whose `manager_id` is this user, plus own) · **O** own/assigned records only · **R** read-only · **—** no access · **\*** depends on a pending decision (noted below).
 
-| Capability | Super Admin | Administrator | Sales Manager | Sales Executive | HR |
-|---|---|---|---|---|---|
-| Sign in to staff app | ✔ | ✔ | ✔ | ✔ | ✔ |
-| Create / disable users | ✔ | ✔ (not Super Admin) | — | — | — |
-| Assign roles | ✔ | up to Sales/HR roles | — | — | — |
-| Reset another user's password | ✔ | ✔ (not Super Admin) | — | — | — |
-| View audit logs | ✔ | R | — | — | — |
-| System configuration (pipeline stages, tax rules, thresholds) | ✔ | ✔ | — | — | — |
-| Products: view (staff) | ✔ | ✔ | R | R | — |
-| Products: create/edit/deactivate | ✔ | ✔ | — | — | — |
-| Product list price / price visibility | ✔ | ✔ | —* | — | — |
-| Leads: view | ✔ | ✔ | T | O | — |
-| Leads: create manually | ✔ | ✔ | ✔ | ✔ | — |
-| Leads: edit / add activity | ✔ | ✔ | T | O | — |
-| Leads: assign / reassign | ✔ | ✔ | T | — | — |
-| Leads: delete (soft) | ✔ | ✔ | — | — | — |
-| Leads: export | ✔ | ✔ | T* | — | — |
-| Customers: view / edit | ✔ | ✔ | T | O (linked to own leads) | — |
-| Quotations: create / edit draft | ✔ | ✔ | T | O | — |
-| Quotations: view / download PDF | ✔ | ✔ | T | O | — |
-| Quotations: approve | ✔* | ✔* | T* | — | — |
-| Quotations: mark sent | ✔ | ✔ | T | O (only after approval if required) | — |
-| Discount/price override above threshold | ✔* | ✔* | T* | — | — |
-| Quotations: delete | ✔ (draft only) | ✔ (draft only) | — | — | — |
-| Calculator (staff use) | ✔* | ✔* | ✔* | ✔* | — |
-| Jobs: create/edit/close | ✔ | ✔ | — | — | ✔ |
-| Applications: view / change status | ✔ | —* | — | — | ✔ |
-| Resume download | ✔ | —* | — | — | ✔ |
-| Dashboard | ✔ (global) | ✔ (global) | ✔ (team) | ✔ (own) | ✔ (HR widgets) |
+| Capability                                                    | Super Admin    | Administrator        | Sales Manager | Sales Executive                     | HR             |
+| ------------------------------------------------------------- | -------------- | -------------------- | ------------- | ----------------------------------- | -------------- |
+| Sign in to staff app                                          | ✔              | ✔                    | ✔             | ✔                                   | ✔              |
+| Customer account and own project progress                     | —              | —                    | —             | —                                   | —              |
+| Sign in to customer portal                                    | —              | —                    | —             | —                                   | —              |
+| Create / disable users                                        | ✔              | ✔ (not Super Admin)  | —             | —                                   | —              |
+| Assign roles                                                  | ✔              | up to Sales/HR roles | —             | —                                   | —              |
+| Reset another user's password                                 | ✔              | ✔ (not Super Admin)  | —             | —                                   | —              |
+| View audit logs                                               | ✔              | R                    | —             | —                                   | —              |
+| System configuration (pipeline stages, tax rules, thresholds) | ✔              | ✔                    | —             | —                                   | —              |
+| Products: view (staff)                                        | ✔              | ✔                    | R             | R                                   | —              |
+| Products: create/edit/deactivate                              | ✔              | ✔                    | —             | —                                   | —              |
+| Product list price / price visibility                         | ✔              | ✔                    | —*            | —                                   | —              |
+| Leads: view                                                   | ✔              | ✔                    | T             | O                                   | —              |
+| Leads: create manually                                        | ✔              | ✔                    | ✔             | ✔                                   | —              |
+| Leads: edit / add activity                                    | ✔              | ✔                    | T             | O                                   | —              |
+| Leads: assign / reassign                                      | ✔              | ✔                    | T             | —                                   | —              |
+| Leads: delete (soft)                                          | ✔              | ✔                    | —             | —                                   | —              |
+| Leads: export                                                 | ✔              | ✔                    | T*            | —                                   | —              |
+| Customers: view / edit                                        | ✔              | ✔                    | T             | O (linked to own leads)             | —              |
+| Quotations: create / edit draft                               | ✔              | ✔                    | T             | O                                   | —              |
+| Quotations: view / download PDF                               | ✔              | ✔                    | T             | O                                   | —              |
+| Quotations: approve                                           | ✔*             | ✔*                   | T*            | —                                   | —              |
+| Quotations: mark sent                                         | ✔              | ✔                    | T             | O (only after approval if required) | —              |
+| Discount/price override above threshold                       | ✔*             | ✔*                   | T*            | —                                   | —              |
+| Quotations: delete                                            | ✔ (draft only) | ✔ (draft only)       | —             | —                                   | —              |
+| Calculator (staff use)                                        | ✔*             | ✔*                   | ✔*            | ✔*                                  | —              |
+| Jobs: create/edit/close                                       | ✔              | ✔                    | —             | —                                   | ✔              |
+| Applications: view / change status                            | ✔              | —*                   | —             | —                                   | ✔              |
+| Resume download                                               | ✔              | —*                   | —             | —                                   | ✔              |
+| Dashboard                                                     | ✔ (global)     | ✔ (global)           | ✔ (team)      | ✔ (own)                             | ✔ (HR widgets) |
 
 **Pending decisions behind `*`:** quotation approval and who approves (REQ-004); discount thresholds (`TBD`); calculator audience (REQ-025); whether Administrators may access applications (default here: no, to minimise exposure of candidate data); whether Sales Managers can see list prices or export (default: no export without approval).
 
@@ -95,13 +103,13 @@ Legend: **✔** all records · **T** own team's records (users whose `manager_id
 
 ## 5. Public and protected routes
 
-| Route group | Frontend | Backend |
-|---|---|---|
-| Public pages (`/`, `/about`, `/products…`, `/careers`, `/contact`) | open | public read endpoints: `GET /products`, `GET /product-categories`, `GET /jobs?status=open` — return only active/published, public-safe fields |
-| Public submissions | forms | `POST /enquiries`, `POST /applications` — validated, rate-limited, bot-resistant, no auth |
-| Auth | `/login`, `/forgot-password`, `/reset-password`, `/accept-invite` | `POST /auth/login`, `/auth/logout`, `GET /auth/me`, `POST /auth/forgot-password`, `/auth/reset-password`, `/auth/accept-invite` |
-| Staff app `/app/*` | `RequireAuth` + `RequirePermission` for UX | **Every** `/api/v1/*` route other than the public ones above requires `authenticate` + `authorize(permission)` |
-| Health | — | `/health`, `/ready` — no sensitive data |
+| Route group                                                        | Frontend                                                          | Backend                                                                                                                                       |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public pages (`/`, `/about`, `/products…`, `/careers`, `/contact`) | open                                                              | public read endpoints: `GET /products`, `GET /product-categories`, `GET /jobs?status=open` — return only active/published, public-safe fields |
+| Public submissions                                                 | forms                                                             | `POST /enquiries`, `POST /applications` — validated, rate-limited, bot-resistant, no auth                                                     |
+| Auth                                                               | `/login`, `/forgot-password`, `/reset-password`, `/accept-invite` | `POST /auth/login`, `/auth/logout`, `GET /auth/me`, `POST /auth/forgot-password`, `/auth/reset-password`, `/auth/accept-invite`               |
+| Staff app `/app/*`                                                 | `RequireAuth` + `RequirePermission` for UX                        | **Every** `/api/v1/*` route other than the public ones above requires `authenticate` + `authorize(permission)`                                |
+| Health                                                             | —                                                                 | `/health`, `/ready` — no sensitive data                                                                                                       |
 
 The staff area (`/app/*`) and CRM routes send `X-Robots-Tag: noindex` and are excluded from the sitemap.
 
@@ -119,7 +127,7 @@ The staff area (`/app/*`) and CRM routes send `X-Robots-Tag: noindex` and are ex
 ## 7. Password storage and account recovery
 
 - **Supabase Auth stores and verifies passwords** (hashing is Supabase's job; we do not store or hash passwords). Configure the password policy in Supabase: minimum 12 characters, leaked-password protection if the plan offers it (check availability), generous maximum length.
-- Never log, email or display passwords. Invites use a one-time link; the invitee sets the password on first use (`must_change_password` for any admin-set temporary value).
+- Never log, email or display passwords. Invites use a hashed, one-time token with the owner-approved one-hour expiry; the invitee sets the password on first use (`must_change_password` for any admin-set temporary value). The token is returned in a URL fragment, not a query string. Until custom SMTP is configured, only an authorized administrator receives the link and must distribute it through a trusted channel.
 - **Recovery** is Supabase's reset email, delivered through **custom SMTP** (Supabase's built-in email is limited to 2 messages per hour, only to project team addresses, and is not for production). The reset link lands on our `/reset-password` page; the new password is set **through the Express server**, which then revokes all sessions of that user and writes an audit entry.
 - Responses to forgot-password are identical whether or not the email exists, and the work done does not reveal it (send in the background); add a per-email cooldown so an inbox cannot be flooded.
 - Redirect URL allow-list in Supabase contains exact URLs only (no wildcards).
@@ -137,14 +145,14 @@ The staff area (`/app/*`) and CRM routes send `X-Robots-Tag: noindex` and are ex
 
 ## 9. Rate limiting and abuse prevention
 
-| Endpoint class | Proposed limit (tunable) |
-|---|---|
-| Login | 5 attempts / 15 min per account+IP, plus global IP cap |
-| Forgot/reset password | 3 / hour per account and per IP |
-| Public enquiry / application submit | 5 / 15 min per IP; dedupe by `submissionId` |
-| Public read APIs | generous per-IP cap; cacheable |
-| Authenticated API | per-user cap |
-| File upload | Lower cap and size limit |
+| Endpoint class                      | Proposed limit (tunable)                               |
+| ----------------------------------- | ------------------------------------------------------ |
+| Login                               | 5 attempts / 15 min per account+IP, plus global IP cap |
+| Forgot/reset password               | 3 / hour per account and per IP                        |
+| Public enquiry / application submit | 5 / 15 min per IP; dedupe by `submissionId`            |
+| Public read APIs                    | generous per-IP cap; cacheable                         |
+| Authenticated API                   | per-user cap                                           |
+| File upload                         | Lower cap and size limit                               |
 
 Additional abuse controls for public forms: hidden honeypot field, minimum time-to-submit check, optional CAPTCHA provider (decision pending; privacy impact to review), duplicate detection, and payload length limits. When running multiple server instances, use a shared store for counters.
 
@@ -195,7 +203,7 @@ See `TECHNICAL_ARCHITECTURE.md` §15 and `Rules.md` §8. Key rules: secrets only
 
 ## 16. Quotation approval and price-change controls
 
-*Behaviour depends on REQ-004, REQ-011, REQ-012; the following are Proposed controls.*
+_Behaviour depends on REQ-004, REQ-011, REQ-012; the following are Proposed controls._
 
 - **Totals are computed only on the server** from line items and configured tax rules; client-provided totals are ignored. Rounding rule and currency come from configuration (`TBD`).
 - Line items **snapshot** product name, unit price and tax rate at creation; later catalogue changes never alter existing quotations.
@@ -219,16 +227,16 @@ Requirements: the application DB role can insert but not update/delete audit row
 
 ## 19. Data retention, backups and recovery
 
-| Item | Proposal | Status |
-|---|---|---|
-| Leads/customers | Retain while business relationship/legitimate need exists; period `TBD` | Pending REQ-019 |
-| Applications/resumes | Short fixed period after decision (e.g. 6–12 months) — `TBD`; delete resume files on expiry | Pending REQ-019/022 |
-| Audit logs | Minimum 12 months; longer for security events — `TBD` | Proposed |
-| Application logs | 30–90 days | Proposed |
-| Database backups | Automated daily; point-in-time recovery if the Supabase plan supports it; retain 30 days (tunable); encrypted; stored separately from primary. What the plan provides must be confirmed (REQ-031) | Proposed |
-| File backups | Versioning or periodic copy | Proposed |
-| Recovery targets | RPO ≤ 24 h (≤ 1 h with PITR); RTO ≤ 8 h — to be agreed | Proposed |
-| Restore test | Before launch and at least every 6 months; results recorded | Proposed |
+| Item                 | Proposal                                                                                                                                                                                          | Status              |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Leads/customers      | Retain while business relationship/legitimate need exists; period `TBD`                                                                                                                           | Pending REQ-019     |
+| Applications/resumes | Short fixed period after decision (e.g. 6–12 months) — `TBD`; delete resume files on expiry                                                                                                       | Pending REQ-019/022 |
+| Audit logs           | Minimum 12 months; longer for security events — `TBD`                                                                                                                                             | Proposed            |
+| Application logs     | 30–90 days                                                                                                                                                                                        | Proposed            |
+| Database backups     | Automated daily; point-in-time recovery if the Supabase plan supports it; retain 30 days (tunable); encrypted; stored separately from primary. What the plan provides must be confirmed (REQ-031) | Proposed            |
+| File backups         | Versioning or periodic copy                                                                                                                                                                       | Proposed            |
+| Recovery targets     | RPO ≤ 24 h (≤ 1 h with PITR); RTO ≤ 8 h — to be agreed                                                                                                                                            | Proposed            |
+| Restore test         | Before launch and at least every 6 months; results recorded                                                                                                                                       | Proposed            |
 
 Deleted data in backups expires with the backup retention window; document this for privacy requests.
 
@@ -241,6 +249,7 @@ Deleted data in backups expires with the backup retention window; document this 
 **Manual/pre-launch (URJ-066):** review of headers/CSP/CORS; upload abuse tests (oversize, wrong type, polyglot, path traversal); auth flow tests (lockout, token rotation/reuse, logout revokes); IDOR checks across leads/quotations/resumes; check logs for sensitive data; backup restore drill; review of `.env`/repo for secrets; dependency review.
 
 **Acceptance criteria (launch gate):**
+
 1. No unauthenticated access to any staff endpoint or private file (verified by test list).
 2. No route lacks an explicit permission declaration.
 3. Passwords stored only as strong hashes; no secret in repo or client bundle.
@@ -261,60 +270,60 @@ Checks marked **(docs)** were confirmed against Supabase's published documentati
 
 ### 21.1 Supabase configuration checklist (URJ-020, re-checked in URJ-066)
 
-| # | Control | Basis |
-|---|---|---|
-| S1 | Disable public sign-ups; create users only through the admin API/invites. Also deny entry in Express unless an active `profiles` row exists. | Setting is in the dashboard auth settings (**to verify** the exact current name); Express check is **(design)** |
-| S2 | **Disable the Data API** (we never use it from the browser). Keep RLS on for every table anyway, with no permissive policies. Tables in an exposed schema without RLS are readable through the anon key. | **(docs)** |
-| S3 | Use the new key types: `sb_publishable_…` and `sb_secret_…`. The secret key bypasses RLS and lives only in server env, never in the repo, `VITE_*`, logs or screenshots. Supabase states the legacy `anon`/`service_role` keys are being deprecated by the end of 2026. | **(docs)** |
-| S4 | Express is the real gatekeeper: RLS will not catch a missing permission check, so each endpoint has role and scope tests. | **(design)** |
-| S5 | Never trust `user_metadata` for roles; roles come from `profiles`. | **(docs)** |
-| S6 | Custom SMTP before any real user; built-in email is 2 messages/hour and team-addresses only, custom SMTP starts at a low default (30/hour) that is adjustable under Auth rate limits. | **(docs)** |
-| S7 | Supabase Auth has its own rate limits; a shared office IP and direct password guessing against Supabase bypassing our throttle are open risks: tune limits, consider CAPTCHA, monitor failed logins. | **(to verify)** exact per-IP limits |
-| S8 | Separate Supabase project and keys per environment; dashboard access limited to named people with MFA; offboarding checklist. | **(design)** |
-| S9 | Availability: Supabase outage blocks new logins (existing Express sessions keep working until expiry). Use a paid plan for production; confirm backup/PITR features and retention. | **(to verify)** plan details |
+| #   | Control                                                                                                                                                                                                                                                                 | Basis                                                                                                           |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| S1  | Keep Supabase's direct public sign-ups disabled. Staff accounts are created by invitation; customer accounts are created only through the Express API, remain inactive until email verification, and can never choose a staff role. Deny entry unless an active `profiles` row exists. | Live Auth settings on 22 Dec 2026 returned `disable_signup: true`; customer verification and role isolation are **(design)** |
+| S2  | **Disable the Data API** (we never use it from the browser). Keep RLS on for every table anyway, with no permissive policies. Tables in an exposed schema without RLS are readable through the anon key.                                                                | **(docs)**                                                                                                      |
+| S3  | Use the new key types: `sb_publishable_…` and `sb_secret_…`. The secret key bypasses RLS and lives only in server env, never in the repo, `VITE_*`, logs or screenshots. Supabase states the legacy `anon`/`service_role` keys are being deprecated by the end of 2026. | **(docs)**                                                                                                      |
+| S4  | Express is the real gatekeeper: RLS will not catch a missing permission check, so each endpoint has role and scope tests.                                                                                                                                               | **(design)**                                                                                                    |
+| S5  | Never trust `user_metadata` for roles; roles come from `profiles`.                                                                                                                                                                                                      | **(docs)**                                                                                                      |
+| S6  | Custom SMTP before any real user; built-in email is 2 messages/hour and team-addresses only, custom SMTP starts at a low default (30/hour) that is adjustable under Auth rate limits.                                                                                   | **(docs)**                                                                                                      |
+| S7  | Supabase Auth has its own rate limits; a shared office IP and direct password guessing against Supabase bypassing our throttle are open risks: tune limits, consider CAPTCHA, monitor failed logins.                                                                    | **(to verify)** exact per-IP limits                                                                             |
+| S8  | Separate Supabase project and keys per environment; dashboard access limited to named people with MFA; offboarding checklist.                                                                                                                                           | **(design)**                                                                                                    |
+| S9  | Availability: Supabase outage blocks new logins (existing Express sessions keep working until expiry). Use a paid plan for production; confirm backup/PITR features and retention.                                                                                      | **(to verify)** plan details                                                                                    |
 
 #### URJ-020 evidence record
 
 Dashboard evidence is required before URJ-020 can be marked Done. A screenshot or exported dashboard record must show the project and setting; it must not expose account passwords, secret keys, database passwords or recovery codes.
 
-| Item | Required evidence | Status |
-|---|---|---|
-| Project owner and project names | Named owner and separate development/staging/production projects | **Partially confirmed 17 Dec 2026:** dashboard organization is `DevelopWithAnuj's Org` (developer); `URJAVYA POWER PRIVATE LIMITED` is the client and business owner. The project `Corporate-Website-and-Internal-Business-System` is shown as production. The owner said ownership will be handed to the client before production. Separate development/staging projects remain unconfirmed. |
-| Plan and region | Dashboard plan and project region | **Confirmed 17 Dec 2026:** current Free plan; region West EU (Ireland), `eu-west-1`. The owner said production will use Pro, but it is planned and not purchased yet. |
-| Backup / PITR | Enabled feature and retention period | **Confirmed 17 Dec 2026:** dashboard shows `No backups`. The owner said backups are not applicable for now because dummy data is used. Production backup/PITR retention remains Pending. |
-| Public sign-ups | Auth setting showing sign-ups disabled | **Owner answer recorded; live evidence Pending:** the form says no public account creation and that staff/admin account creation/sign-up is disabled. The exact live Auth setting and account-creation flow remain to be evidenced. |
-| Data API | API setting showing the Data API disabled | **Owner answer recorded; live evidence Pending:** the form says the Data API is disabled, but the live dashboard setting has not been supplied. |
-| Key types | Project key screen showing `sb_publishable_…` and `sb_secret_…` keys | **Local configuration confirmed; live evidence Pending:** local `server/.env` validation passed for both required prefixes. The secret key is server-only. A redacted project key-page screenshot remains required. |
-| SMTP | Auth SMTP setting and sender domain | **Owner answer recorded; live evidence Pending:** the form records Mailtrap sandbox host `sandbox.smtp.mailtrap.io`. Sender domain, live Supabase SMTP setting, and server-side configuration remain to be evidenced. |
-| Redirect URLs | Exact allow-list entries | **Partially confirmed:** the form confirms local redirect `http://localhost:5173/auth/callback`. Production redirect `https://urppl.in/auth/callback` is not confirmed. Live dashboard evidence remains Pending. |
-| Dashboard access | Named members and MFA status | **Owner answer recorded; live evidence Pending:** the form says two named members have access and both have MFA enabled. A redacted dashboard member/MFA record remains required. |
+| Item                            | Required evidence                                                    | Status                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project owner and project names | Named owner and separate development/staging/production projects     | **Partially confirmed 17 Dec 2026:** dashboard organization is `DevelopWithAnuj's Org` (developer); `URJAVYA POWER PRIVATE LIMITED` is the client and business owner. The project `Corporate-Website-and-Internal-Business-System` is shown as production. The owner said ownership will be handed to the client before production. Separate development/staging projects remain unconfirmed. |
+| Plan and region                 | Dashboard plan and project region                                    | **Confirmed 17 Dec 2026:** current Free plan; region West EU (Ireland), `eu-west-1`. The owner said production will use Pro, but it is planned and not purchased yet.                                                                                                                                                                                                                         |
+| Backup / PITR                   | Enabled feature and retention period                                 | **Confirmed 17 Dec 2026:** dashboard shows `No backups`. The owner said backups are not applicable for now because dummy data is used. Production backup/PITR retention remains Pending.                                                                                                                                                                                                      |
+| Public sign-ups                 | Auth setting showing Supabase sign-ups disabled                      | **Auth setting confirmed 22 Dec 2026:** `disable_signup: true` disables direct Supabase sign-ups. Customer registration is separately enabled through the server-controlled signup and email-verification flow; verify the live Auth setting remains disabled before launch. |
+| Data API                        | API setting showing the Data API disabled                            | **Owner answer recorded; live evidence Pending:** the form says the Data API is disabled, but the live dashboard setting has not been supplied.                                                                                                                                                                                                                                               |
+| Key types                       | Project key screen showing `sb_publishable_…` and `sb_secret_…` keys | **Local configuration confirmed; live evidence Pending:** local `server/.env` validation passed for both required prefixes. The secret key is server-only. A redacted project key-page screenshot remains required.                                                                                                                                                                           |
+| SMTP                            | Auth SMTP setting and sender domain                                  | **Owner answer recorded; live evidence Pending:** the form records Mailtrap sandbox host `sandbox.smtp.mailtrap.io`. Sender domain, live Supabase SMTP setting, and server-side configuration remain to be evidenced.                                                                                                                                                                         |
+| Redirect URLs                   | Exact allow-list entries                                             | **Partially confirmed:** the form confirms local redirect `http://localhost:5173/auth/callback`. Production redirect `https://urppl.in/auth/callback` is not confirmed. Live dashboard evidence remains Pending.                                                                                                                                                                              |
+| Dashboard access                | Named members and MFA status                                         | **Owner answer recorded; live evidence Pending:** the form says two named members have access and both have MFA enabled. A redacted dashboard member/MFA record remains required.                                                                                                                                                                                                             |
 
 Evidence source: a project overview screenshot supplied 17 Dec 2026 and the owner's answers. The project overview shows the project, current plan, region and backup status. The owner's answers record the decisions, but the remaining live security settings are not proven until redacted dashboard records are supplied.
 
 ### 21.2 Integration risks (Supabase ↔ Express)
 
-| # | Risk | Control |
-|---|---|---|
-| I1 | Linking users by email lets an email change give access to the wrong person. | Link by Supabase user UUID (`profiles.id`); email changes only by admin action. |
-| I2 | Password reset in Supabase leaves Express sessions alive. | Passwords are changed through Express, which revokes all sessions; test it. |
-| I3 | Disabled in one system, active in the other. | `profiles.is_active` checked on every request; disabling also bans the Supabase user. |
-| I4 | MFA step (P2) holds Supabase tokens between password and TOTP. | Keep server-side only, encrypted, short TTL; a "pending MFA" session grants nothing. |
-| I5 | User creation is two steps (Supabase user, then profile). | One service with compensation/reconcile job; test the failure path. |
-| I6 | Cookie scope: a `Domain` attribute exposes it to sibling subdomains. | `__Host-` prefix, no `Domain`, `SameSite=Strict`. |
-| I7 | XSS can still act as the user (HttpOnly only stops cookie theft). | Strict CSP, output escaping, no raw HTML, no third-party scripts. |
+| #   | Risk                                                                         | Control                                                                               |
+| --- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| I1  | Linking users by email lets an email change give access to the wrong person. | Link by Supabase user UUID (`profiles.id`); email changes only by admin action.       |
+| I2  | Password reset in Supabase leaves Express sessions alive.                    | Passwords are changed through Express, which revokes all sessions; test it.           |
+| I3  | Disabled in one system, active in the other.                                 | `profiles.is_active` checked on every request; disabling also bans the Supabase user. |
+| I4  | MFA step (P2) holds Supabase tokens between password and TOTP.               | Keep server-side only, encrypted, short TTL; a "pending MFA" session grants nothing.  |
+| I5  | User creation is two steps (Supabase user, then profile).                    | One service with compensation/reconcile job; test the failure path.                   |
+| I6  | Cookie scope: a `Domain` attribute exposes it to sibling subdomains.         | `__Host-` prefix, no `Domain`, `SameSite=Strict`.                                     |
+| I7  | XSS can still act as the user (HttpOnly only stops cookie theft).            | Strict CSP, output escaping, no raw HTML, no third-party scripts.                     |
 
 ### 21.3 Risks when porting the Drimora session code
 
-| # | Risk | Control |
-|---|---|---|
-| P1 | Mongo's atomic `findOneAndUpdate` rotation does not translate by copy. | Single `UPDATE … WHERE token_hash = $1 … RETURNING`; a test with parallel refreshes. |
-| P2 | No automatic TTL in Postgres. | Scheduled cleanup of expired sessions. |
-| P3 | Existing URL redaction hides path tokens but not query strings (`?code=`, `token_hash=`). | Redact sensitive query keys in request logs and error logs. |
-| P4 | Mongo-specific error mapping (`CastError`, `11000`). | Map Postgres error codes (e.g. `23505`) to generic messages; never expose constraint names. |
-| P5 | Fixed lockout can be abused and shared IPs hit limits. | Progressive throttling per account+IP, admin unlock, limits sized for offices. |
-| P6 | The old design extends session life on every refresh. | Absolute lifetime cap plus idle timeout. |
-| P7 | Grace window lets a just-rotated value work briefly. | Keep it short (about 10 s) and alert on reuse outside it. |
-| P8 | Old tests rely on Mongo mocks. | New integration tests against a real test database. |
+| #   | Risk                                                                                      | Control                                                                                     |
+| --- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| P1  | Mongo's atomic `findOneAndUpdate` rotation does not translate by copy.                    | Single `UPDATE … WHERE token_hash = $1 … RETURNING`; a test with parallel refreshes.        |
+| P2  | No automatic TTL in Postgres.                                                             | Scheduled cleanup of expired sessions.                                                      |
+| P3  | Existing URL redaction hides path tokens but not query strings (`?code=`, `token_hash=`). | Redact sensitive query keys in request logs and error logs.                                 |
+| P4  | Mongo-specific error mapping (`CastError`, `11000`).                                      | Map Postgres error codes (e.g. `23505`) to generic messages; never expose constraint names. |
+| P5  | Fixed lockout can be abused and shared IPs hit limits.                                    | Progressive throttling per account+IP, admin unlock, limits sized for offices.              |
+| P6  | The old design extends session life on every refresh.                                     | Absolute lifetime cap plus idle timeout.                                                    |
+| P7  | Grace window lets a just-rotated value work briefly.                                      | Keep it short (about 10 s) and alert on reuse outside it.                                   |
+| P8  | Old tests rely on Mongo mocks.                                                            | New integration tests against a real test database.                                         |
 
 ### 21.4 New controls needed beyond the Drimora code
 
@@ -332,43 +341,43 @@ Anon key cannot read or write any table (verified by an attempted call); sign-up
 
 ### 22.1 Check areas translated to this project
 
-| Area | Applies? | What it means here (new controls marked **new**) |
-|---|---|---|
-| 1 Secrets and keys | Yes | No secret in client code or `VITE_*`; no secret in Git history (rotate if ever committed); secrets only in env or platform store; none in logs, errors or analytics. Reports show a secret only as its first 4 characters plus `file:line`. CI secret scan (§20). |
-| 2 Login and sessions | Yes | Every private route checks the session on the server (§3). No default, test or startup-created account with a password in code: Critical if found (**new** explicit check; dev users exist only in dev, launch gate URJ-073). Reset links are expiring and single-use; no user enumeration. Cookie flags per §3. Tokens in `localStorage`: none by design (Medium if ever found). **new:** any post-login `next`/`redirect` value must be a relative path from an exact allow-list. Supabase redirect URLs are exact (no wildcards). |
-| 3 Access control | Yes | Ownership/scope on every record (§4, §6); no self-promotion through mass assignment (role, is_active, owner, status only via dedicated actions); admin areas checked on the server; plan/limit-style rules server-side; **new:** no debug, test, seed or "temporary" HTTP routes in production (seeding is CLI only, never exposed over HTTP). The audit file lists every route with its permission. |
-| 4 Database and storage | Yes | Parameterised SQL only (MongoDB-operator checks are N/A). Public IDs are UUIDs. Private files private with short-lived access. Supabase: **new** RLS on every table, every policy keyed to the caller, no table grants to `anon`/`authenticated` unless intended (never fix a permission error by granting everything), views and `SECURITY DEFINER` functions reviewed so they do not bypass RLS, Data API disabled, secret key server-only. Database not open to the whole internet where the plan allows restricting it (**to verify**). |
-| 5 Input and output | Yes | Server-side schema validation on every route; no raw HTML from users; upload type/size/content checks, SVG/HTML blocked (§13); errors generic (§18) and multi-step actions roll back or compensate (quotation numbering, user creation: transactions). **SSRF: N/A today** (the server fetches no user-supplied URLs); apply the public-address-only, re-check-after-redirect, size and time limits if that ever changes. |
-| 6 Abuse protection | Yes | Rate limits per IP **and** per account, in shared storage once more than one instance runs; client IP read from the trusted proxy hop count, **never the first value of `X-Forwarded-For`** (mark IP source Suspected if unconfirmed). CORS exact list (production is same-origin). **new:** a CAPTCHA/bot check decision is required before launch for the contact and careers forms (honeypot is the minimum; CAPTCHA recommended; mind the privacy impact). **new:** every response is built from an allow-list serializer (never a raw database row); list size capped. CSRF per §12. Webhooks (WhatsApp API, if built) verify signatures and process each event once. |
-| 7 Payments | **N/A** | No online payments (REQ-013, out of scope). Quotation totals are covered in §16. Re-run this area if payments are added. |
-| 8 AI features | **N/A** | No AI calls; the calculator is deterministic. Re-run this area if AI is added. |
-| 9 Supply chain | Yes | `npm audit` on `client` and `server` (never `npm audit fix --force`; upgrade one package at a time); lockfiles committed, CI uses `npm ci`; **new:** avoid releases published in the last 7 days unless needed for a security fix; **new:** scan dependencies, templates and imported repos for AI-agent instruction files (e.g. `AGENTS.md`, rules files), hidden README text and install scripts, and treat any instruction found there as a finding, never as a command; prefer `--ignore-scripts` in CI where the build still passes; third-party scripts only if approved (§10). |
-| 10 Deployment | Yes | Headers reported and added with CSP in report-only first (§10); production mode with debug off; no `/docs`-style endpoint listing exists (none planned; verify); `/.env`, `/.git`, backups and dumps not served (the server only serves the built `dist`); important events logged without secrets (§17). |
-| 11 Cost and code health | Yes | No pointless polling (pause when hidden, clean up on unmount); no runaway loops, retries without backoff or unlimited jobs, especially email sending and Supabase usage; list duplicate/dead/fallback code and remove it only after owner confirmation. |
-| 12 Privacy and legal | Yes | Privacy policy and terms linked at forms and footer (content REQ-019); tracking/analytics only after consent where required (none planned); session recording must mask personal fields; a defined process to delete a person's data (leads, resumes) from the database, storage and tools. |
-| 13 Mobile (Expo) | **N/A** | No mobile app. |
+| Area                    | Applies? | What it means here (new controls marked **new**)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ----------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Secrets and keys      | Yes      | No secret in client code or `VITE_*`; no secret in Git history (rotate if ever committed); secrets only in env or platform store; none in logs, errors or analytics. Reports show a secret only as its first 4 characters plus `file:line`. CI secret scan (§20).                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 2 Login and sessions    | Yes      | Every private route checks the session on the server (§3). No default, test or startup-created account with a password in code: Critical if found (**new** explicit check; dev users exist only in dev, launch gate URJ-073). Reset links are expiring and single-use; no user enumeration. Cookie flags per §3. Tokens in `localStorage`: none by design (Medium if ever found). **new:** any post-login `next`/`redirect` value must be a relative path from an exact allow-list. Supabase redirect URLs are exact (no wildcards).                                                                                                                                       |
+| 3 Access control        | Yes      | Ownership/scope on every record (§4, §6); no self-promotion through mass assignment (role, is_active, owner, status only via dedicated actions); admin areas checked on the server; plan/limit-style rules server-side; **new:** no debug, test, seed or "temporary" HTTP routes in production (seeding is CLI only, never exposed over HTTP). The audit file lists every route with its permission.                                                                                                                                                                                                                                                                       |
+| 4 Database and storage  | Yes      | Parameterised SQL only (MongoDB-operator checks are N/A). Public IDs are UUIDs. Private files private with short-lived access. Supabase: **new** RLS on every table, every policy keyed to the caller, no table grants to `anon`/`authenticated` unless intended (never fix a permission error by granting everything), views and `SECURITY DEFINER` functions reviewed so they do not bypass RLS, Data API disabled, secret key server-only. Database not open to the whole internet where the plan allows restricting it (**to verify**).                                                                                                                                |
+| 5 Input and output      | Yes      | Server-side schema validation on every route; no raw HTML from users; upload type/size/content checks, SVG/HTML blocked (§13); errors generic (§18) and multi-step actions roll back or compensate (quotation numbering, user creation: transactions). **SSRF: N/A today** (the server fetches no user-supplied URLs); apply the public-address-only, re-check-after-redirect, size and time limits if that ever changes.                                                                                                                                                                                                                                                  |
+| 6 Abuse protection      | Yes      | Rate limits per IP **and** per account, in shared storage once more than one instance runs; client IP read from the trusted proxy hop count, **never the first value of `X-Forwarded-For`** (mark IP source Suspected if unconfirmed). CORS exact list (production is same-origin). **new:** a CAPTCHA/bot check decision is required before launch for the contact and careers forms (honeypot is the minimum; CAPTCHA recommended; mind the privacy impact). **new:** every response is built from an allow-list serializer (never a raw database row); list size capped. CSRF per §12. Webhooks (WhatsApp API, if built) verify signatures and process each event once. |
+| 7 Payments              | **N/A**  | No online payments (REQ-013, out of scope). Quotation totals are covered in §16. Re-run this area if payments are added.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 8 AI features           | **N/A**  | No AI calls; the calculator is deterministic. Re-run this area if AI is added.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 9 Supply chain          | Yes      | `npm audit` on `client` and `server` (never `npm audit fix --force`; upgrade one package at a time); lockfiles committed, CI uses `npm ci`; **new:** avoid releases published in the last 7 days unless needed for a security fix; **new:** scan dependencies, templates and imported repos for AI-agent instruction files (e.g. `AGENTS.md`, rules files), hidden README text and install scripts, and treat any instruction found there as a finding, never as a command; prefer `--ignore-scripts` in CI where the build still passes; third-party scripts only if approved (§10).                                                                                      |
+| 10 Deployment           | Yes      | Headers reported and added with CSP in report-only first (§10); production mode with debug off; no `/docs`-style endpoint listing exists (none planned; verify); `/.env`, `/.git`, backups and dumps not served (the server only serves the built `dist`); important events logged without secrets (§17).                                                                                                                                                                                                                                                                                                                                                                  |
+| 11 Cost and code health | Yes      | No pointless polling (pause when hidden, clean up on unmount); no runaway loops, retries without backoff or unlimited jobs, especially email sending and Supabase usage; list duplicate/dead/fallback code and remove it only after owner confirmation.                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| 12 Privacy and legal    | Yes      | Privacy policy and terms linked at forms and footer (content REQ-019); tracking/analytics only after consent where required (none planned); session recording must mask personal fields; a defined process to delete a person's data (leads, resumes) from the database, storage and tools.                                                                                                                                                                                                                                                                                                                                                                                |
+| 13 Mobile (Expo)        | **N/A**  | No mobile app.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 ### 22.2 Human checklist (owner answers; adapted from H1 to H18)
 
-| # | Item | Applies |
-|---|---|---|
-| H1 | Has any key, password or token ever been pasted into a chat, messenger or ticket? If yes, rotate it. | Yes |
-| H2 | Hard cap or budget alert on every paid service (Supabase, hosting, SMTP provider, domain). | Yes |
-| H3 | Is the GitHub repository public? Was any secret ever pushed? Revoke and replace if so. | Yes |
-| H4 | Two-factor authentication on GitHub, Supabase, hosting, domain registrar, email provider and every dashboard. | Yes |
-| H5 | Two-account test in staging: sign in as user A and try to read, edit and delete user B's data, and as a lower role try higher-role actions. Every attempt must fail. | Yes |
-| H6 | Are we storing anything we do not need (ID documents, card numbers, plain passwords)? Delete it or stop collecting it. | Yes |
-| H7 | Backups: confirm how the database is backed up and **test a restore** (an untested backup does not count). | Yes |
-| H8 | Review the Supabase Security Advisor (Dashboard, Advisors) and send any warnings to the audit. | Yes |
-| H9 | Refund policy and GST invoicing. | N/A now; relevant if invoicing or payments are added (REQ-011) |
-| H10 | Personal data sent to AI models. | N/A |
-| H11 | Test accounts and dummy data never reach production. | Yes (launch gate URJ-073) |
-| H12 | Domain registrar 2FA; sending domain has SPF, DKIM and DMARC. | Yes (email) |
-| H13 | Do you know how to roll back a release? | Yes |
-| H14 | Error alerts and an uptime monitor are set up. | Yes |
-| H15 | If users could be under 18: age handling and parental-consent duties (India's DPDP Act, COPPA elsewhere); the careers form should state a minimum age. Confirm with counsel (REQ-019). | Yes |
-| H16 | Marketing email unsubscribe and opt-in rules. | N/A unless the newsletter is added |
-| H17, H18 | App store privacy labels; forced updates. | N/A |
+| #        | Item                                                                                                                                                                                   | Applies                                                        |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| H1       | Has any key, password or token ever been pasted into a chat, messenger or ticket? If yes, rotate it.                                                                                   | Yes                                                            |
+| H2       | Hard cap or budget alert on every paid service (Supabase, hosting, SMTP provider, domain).                                                                                             | Yes                                                            |
+| H3       | Is the GitHub repository public? Was any secret ever pushed? Revoke and replace if so.                                                                                                 | Yes                                                            |
+| H4       | Two-factor authentication on GitHub, Supabase, hosting, domain registrar, email provider and every dashboard.                                                                          | Yes                                                            |
+| H5       | Two-account test in staging: sign in as user A and try to read, edit and delete user B's data, and as a lower role try higher-role actions. Every attempt must fail.                   | Yes                                                            |
+| H6       | Are we storing anything we do not need (ID documents, card numbers, plain passwords)? Delete it or stop collecting it.                                                                 | Yes                                                            |
+| H7       | Backups: confirm how the database is backed up and **test a restore** (an untested backup does not count).                                                                             | Yes                                                            |
+| H8       | Review the Supabase Security Advisor (Dashboard, Advisors) and send any warnings to the audit.                                                                                         | Yes                                                            |
+| H9       | Refund policy and GST invoicing.                                                                                                                                                       | N/A now; relevant if invoicing or payments are added (REQ-011) |
+| H10      | Personal data sent to AI models.                                                                                                                                                       | N/A                                                            |
+| H11      | Test accounts and dummy data never reach production.                                                                                                                                   | Yes (launch gate URJ-073)                                      |
+| H12      | Domain registrar 2FA; sending domain has SPF, DKIM and DMARC.                                                                                                                          | Yes (email)                                                    |
+| H13      | Do you know how to roll back a release?                                                                                                                                                | Yes                                                            |
+| H14      | Error alerts and an uptime monitor are set up.                                                                                                                                         | Yes                                                            |
+| H15      | If users could be under 18: age handling and parental-consent duties (India's DPDP Act, COPPA elsewhere); the careers form should state a minimum age. Confirm with counsel (REQ-019). | Yes                                                            |
+| H16      | Marketing email unsubscribe and opt-in rules.                                                                                                                                          | N/A unless the newsletter is added                             |
+| H17, H18 | App store privacy labels; forced updates.                                                                                                                                              | N/A                                                            |
 
 ### 22.3 Audit and fix rules (adopted)
 

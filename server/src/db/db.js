@@ -1,12 +1,21 @@
-import knex from 'knex';
+import { PrismaClient } from '@prisma/client';
 import config from '../config/index.js';
+import { createScopedPrismaClient } from './requestScope.js';
 
-const db = knex({
-  client: 'pg',
-  connection: {
-    connectionString: config.db.url,
-    ssl: config.db.ssl ? { rejectUnauthorized: false } : false,
+function getPrismaUrl() {
+  const url = new URL(config.db.url);
+  if (config.db.ssl && !url.searchParams.has('sslmode')) {
+    url.searchParams.set('sslmode', 'require');
+  }
+  return url.toString();
+}
+
+const prisma = new PrismaClient({
+  datasources: {
+    db: {
+      url: getPrismaUrl(),
+    },
   },
 });
 
-export default db;
+export default createScopedPrismaClient(prisma);
