@@ -10,6 +10,10 @@ function createAuthApp(
   userManagementService = {
     acceptInvite: async () => ({ accepted: true }),
   },
+  customerAuthService = {
+    register: async () => ({ accepted: true }),
+    verifyEmail: async () => ({ verified: true }),
+  },
 ) {
   return createApp({
     logger: silentLogger,
@@ -19,9 +23,65 @@ function createAuthApp(
       cookieSecure: true,
       sessionIdleMinutes: 30,
       userManagementService,
+      customerAuthService,
     }),
   });
 }
+
+test('POST /api/v1/auth/signup accepts customer registration without revealing account state', async () => {
+  let registration;
+  const app = createAuthApp({}, undefined, {
+    register: async (input) => {
+      registration = input;
+      return {
+        accepted: true,
+        message:
+          'If this email can be registered, a verification link will be sent.',
+      };
+    },
+    verifyEmail: async () => ({ verified: true }),
+  });
+  const res = await request(app)
+    .post('/api/v1/auth/signup')
+    .set('Origin', 'http://localhost:5173')
+    .set('X-Requested-With', 'XMLHttpRequest')
+    .send({
+      email: 'customer@example.com',
+      fullName: 'Customer',
+      password: 'a-strong-customer-password',
+    });
+
+  assert.equal(res.status, 202);
+  assert.equal(registration.email, 'customer@example.com');
+  assert.equal(res.body.data.accepted, true);
+  assert.match(res.headers['cache-control'], /no-store/);
+});
+
+test('POST /api/v1/auth/verify-email validates one-time token shape', async () => {
+  let verifiedToken;
+  const app = createAuthApp({}, undefined, {
+    register: async () => ({ accepted: true }),
+    verifyEmail: async (token) => {
+      verifiedToken = token;
+      return { verified: true };
+    },
+  });
+  const res = await request(app)
+    .post('/api/v1/auth/verify-email')
+    .set('Origin', 'http://localhost:5173')
+    .set('X-Requested-With', 'XMLHttpRequest')
+    .send({ token: 'a'.repeat(43) });
+
+  assert.equal(res.status, 200);
+  assert.equal(verifiedToken, 'a'.repeat(43));
+
+  const invalid = await request(app)
+    .post('/api/v1/auth/verify-email')
+    .set('Origin', 'http://localhost:5173')
+    .set('X-Requested-With', 'XMLHttpRequest')
+    .send({ token: 'invalid' });
+  assert.equal(invalid.status, 400);
+});
 
 test('POST /api/v1/auth/login sets an HttpOnly session cookie', async () => {
   const app = createAuthApp({

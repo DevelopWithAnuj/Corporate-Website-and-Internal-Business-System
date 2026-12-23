@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { authenticateSession } from '../../middleware/authenticate.js';
 import { validate } from '../../middleware/validate.js';
@@ -18,6 +19,7 @@ export function createAuthRoutes({
   cookieSecure,
   sessionIdleMinutes,
   userManagementService,
+  customerAuthService,
 }) {
   const router = Router();
   const authenticate = authenticateSession({
@@ -26,10 +28,80 @@ export function createAuthRoutes({
     cookieSecure,
     sessionIdleMinutes,
   });
+  const signupLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler(req, res) {
+      return res.status(429).json({
+        success: false,
+        error: {
+          code: 'RATE_LIMITED',
+          message: 'Too many registration attempts. Please try again later.',
+          requestId: req.id,
+        },
+      });
+    },
+  });
 
   return registerRoutes(
     router,
     [
+      {
+        method: 'POST',
+        path: '/signup',
+        public: true,
+        handlers: [
+          signupLimiter,
+          validate({
+            body: z
+              .object({
+                email: z.string().trim().email().max(254),
+                fullName: z.string().trim().min(1).max(160),
+                password: z.string().min(12).max(128),
+              })
+              .strict(),
+          }),
+          async (req, res, next) => {
+            try {
+              const result = await customerAuthService.register(req.body, {
+                ip: req.ip,
+                requestId: req.id,
+                origin: req.get('origin'),
+              });
+              res.setHeader('Cache-Control', 'no-store');
+              return sendSuccess(res, result, { status: 202 });
+            } catch (error) {
+              return next(error);
+            }
+          },
+        ],
+      },
+      {
+        method: 'POST',
+        path: '/verify-email',
+        public: true,
+        handlers: [
+          validate({
+            body: z
+              .object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) })
+              .strict(),
+          }),
+          async (req, res, next) => {
+            try {
+              const result = await customerAuthService.verifyEmail(
+                req.body.token,
+                { ip: req.ip, requestId: req.id },
+              );
+              res.setHeader('Cache-Control', 'no-store');
+              return sendSuccess(res, result);
+            } catch (error) {
+              return next(error);
+            }
+          },
+        ],
+      },
       {
         method: 'POST',
         path: '/forgot-password',

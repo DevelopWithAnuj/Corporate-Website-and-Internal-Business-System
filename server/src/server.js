@@ -10,7 +10,11 @@ import { createAuditService } from './services/audit.js';
 import { createAuditRoutes } from './modules/audit/routes.js';
 import { createUserManagementService } from './modules/users/userManagementService.js';
 import { createUserRoutes } from './modules/users/routes.js';
+import { createCustomerAuthService } from './modules/auth/customerAuthService.js';
+import { createCustomerProjectService } from './modules/customers/customerProjectService.js';
+import { createCustomerRoutes } from './modules/customers/routes.js';
 import { createMailService } from './services/mail.js';
+import { assertRuntimeRole } from './db/assertRuntimeRole.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -58,12 +62,25 @@ async function main() {
     mailService,
     clientOrigins: config.clientOrigins,
   });
+  const customerAuthService = createCustomerAuthService({
+    db,
+    supabaseAuth,
+    loginThrottle,
+    auditService,
+    mailService,
+    clientOrigins: config.clientOrigins,
+  });
+  const customerProjectService = createCustomerProjectService({
+    db,
+    auditService,
+  });
   const authRoutes = createAuthRoutes({
     authService,
     sessionCookieName: config.sessionCookieName,
     cookieSecure: config.cookieSecure,
     sessionIdleMinutes: config.sessionIdleMinutes,
     userManagementService,
+    customerAuthService,
   });
   const userRoutes = createUserRoutes({
     userManagementService,
@@ -79,11 +96,19 @@ async function main() {
     cookieSecure: config.cookieSecure,
     sessionIdleMinutes: config.sessionIdleMinutes,
   });
+  const customerRoutes = createCustomerRoutes({
+    customerProjectService,
+    authService,
+    sessionCookieName: config.sessionCookieName,
+    cookieSecure: config.cookieSecure,
+    sessionIdleMinutes: config.sessionIdleMinutes,
+  });
   const app = createApp({
     logger,
     db,
     authRoutes,
     userRoutes,
+    customerRoutes,
     auditRoutes,
     clientOrigins: config.clientOrigins,
     isProduction: config.isProduction,
@@ -93,6 +118,7 @@ async function main() {
   });
 
   try {
+    await assertRuntimeRole(db);
     await db.$queryRaw`SELECT 1`;
     logger.info('database connection verified');
   } catch (error) {

@@ -39,7 +39,7 @@ export function createSuperAdminBootstrap({ db, supabaseAdmin, auditService }) {
         const profile = await db.$transaction(
           async (transaction) => {
             await transaction.$queryRaw`
-              SELECT pg_advisory_xact_lock(hashtext(${SUPER_ADMIN_LIFECYCLE_LOCK}))
+              SELECT pg_advisory_xact_lock(hashtext(${SUPER_ADMIN_LIFECYCLE_LOCK})) IS NULL
             `;
             const existingCount = await transaction.profile.count({
               where: { role: 'super_admin', isActive: true },

@@ -17,11 +17,18 @@ function createDependencies({ profiles = [], failAudit = false } = {}) {
     authUpdates: [],
     recoveryRequests: [],
     revokedSessions: [],
+    advisoryLockQueries: [],
   };
   let currentTime = FIXED_NOW;
   const now = () => currentTime;
   const transaction = {
-    $queryRaw: async () => [],
+    $queryRaw: async (strings) => {
+      const query = strings.join('');
+      if (query.includes('pg_advisory_xact_lock')) {
+        state.advisoryLockQueries.push(query);
+      }
+      return [];
+    },
     profile: {
       create: async ({ data }) => {
         const profile = {
@@ -193,6 +200,31 @@ test('prevents Administrators from assigning privileged roles or managing a Supe
       profile(SUPER_ADMIN_ID),
       profile(SECOND_SUPER_ADMIN_ID),
     ],
+  });
+
+  test('prevents staff role changes from promoting customer accounts', async () => {
+    const customerId = '44444444-4444-4444-8444-444444444444';
+    const { service, state } = createDependencies({
+      profiles: [
+        {
+          id: customerId,
+          email: 'customer@example.com',
+          fullName: 'Customer',
+          role: 'customer',
+          isActive: true,
+        },
+      ],
+    });
+
+    await assert.rejects(
+      service.changeRole(
+        { id: SUPER_ADMIN_ID, role: 'super_admin' },
+        customerId,
+        'sales_executive',
+      ),
+      { statusCode: 403 },
+    );
+    assert.equal(state.profiles.get(customerId).role, 'customer');
   });
   const admin = { id: ADMIN_ID, role: 'admin' };
 
@@ -422,6 +454,8 @@ test('blocks disabling the last Super Admin and revokes sessions when disabling 
   assert.equal(state.revokedSessions.length, 1);
   assert.equal(state.revokedSessions[0].where.userId, ADMIN_ID);
   assert.equal(state.auditEvents.at(-1).action, 'user.disabled');
+  assert.ok(state.advisoryLockQueries.length > 0);
+  assert.ok(state.advisoryLockQueries.every((query) => /IS NULL/i.test(query)));
 });
 
 test('rolls back the Supabase ban when the required disable audit fails', async () => {

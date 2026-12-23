@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import config from '../config/index.js';
+import { createScopedPrismaClient } from './requestScope.js';
 
 function getPrismaUrl() {
   const url = new URL(config.db.url);
@@ -9,7 +10,7 @@ function getPrismaUrl() {
   return url.toString();
 }
 
-const db = new PrismaClient({
+const prisma = new PrismaClient({
   datasources: {
     db: {
       url: getPrismaUrl(),
@@ -17,4 +18,4 @@ const db = new PrismaClient({
   },
 });
 
-export default db;
+export default createScopedPrismaClient(prisma);

@@ -12,6 +12,15 @@ function redact(value) {
   );
 }
 
+function serializeJson(value) {
+  if (value === undefined) return null;
+  const serialized = JSON.stringify(redact(value));
+  if (serialized === undefined) {
+    throw new TypeError('Audit JSON values must be serializable');
+  }
+  return serialized;
+}
+
 export function createAuditService({ db, hashIp }) {
   if (typeof hashIp !== 'function') {
     throw new Error('Audit service requires an IP hashing function');
@@ -31,18 +40,28 @@ export function createAuditService({ db, hashIp }) {
       },
       client = db,
     ) {
-      return client.auditLog.create({
-        data: {
-          actorUserId,
-          action,
-          entityType,
-          entityId,
-          before: before === undefined ? undefined : redact(before),
-          after: after === undefined ? undefined : redact(after),
-          ip: ip ? hashIp(ip) : undefined,
-          requestId,
-        },
-      });
+      return client.$executeRaw`
+        INSERT INTO "audit_logs" (
+          "actor_user_id",
+          "action",
+          "entity_type",
+          "entity_id",
+          "before",
+          "after",
+          "ip",
+          "request_id"
+        )
+        VALUES (
+          ${actorUserId}::uuid,
+          ${action},
+          ${entityType},
+          ${entityId}::uuid,
+          ${serializeJson(before)}::jsonb,
+          ${serializeJson(after)}::jsonb,
+          ${ip ? hashIp(ip) : null},
+          ${requestId ?? null}
+        )
+      `;
     },
     async list({ page, pageSize, action, entityType, from, to }) {
       const where = {

@@ -1,4 +1,8 @@
 import { createHmac } from 'node:crypto';
+import {
+  getDatabaseScope,
+  runWithDatabaseScope,
+} from '../../db/requestScope.js';
 
 const WINDOW_MS = 15 * 60 * 1000;
 const ACCOUNT_BASE_DELAY_MS = 1000;
@@ -28,6 +32,16 @@ export function createLoginThrottle({
   }
 
   const identifierHash = (identifier) => hashIdentifier(identifier, key);
+  const withAttemptScope = (identifier, ip, callback) =>
+    runWithDatabaseScope(
+      {
+        ...getDatabaseScope(),
+        accessMode: getDatabaseScope()?.accessMode ?? 'login',
+        loginIdentifierHash: identifierHash(identifier),
+        ...(ip && { loginIpHash: hashIp(ip, key) }),
+      },
+      callback,
+    );
   const pruneExpired = (cutoff) =>
     db.authLoginAttempt.deleteMany({
       where: { failedAt: { lt: cutoff } },
@@ -36,48 +50,54 @@ export function createLoginThrottle({
   return Object.freeze({
     identifierHash,
     async delay(identifier, ip) {
-      const current = now();
-      const windowStart = new Date(current.getTime() - WINDOW_MS);
-      await pruneExpired(windowStart);
-      const accountFailures = await db.authLoginAttempt.count({
-        where: {
-          identifierHash: identifierHash(identifier),
-          failedAt: { gt: windowStart },
-        },
+      return withAttemptScope(identifier, ip, async () => {
+        const current = now();
+        const windowStart = new Date(current.getTime() - WINDOW_MS);
+        await pruneExpired(windowStart);
+        const accountFailures = await db.authLoginAttempt.count({
+          where: {
+            identifierHash: identifierHash(identifier),
+            failedAt: { gt: windowStart },
+          },
+        });
+        const ipFailures = await db.authLoginAttempt.count({
+          where: { ipHash: hashIp(ip, key), failedAt: { gt: windowStart } },
+        });
+        const accountDelay =
+          accountFailures === 0
+            ? 0
+            : Math.min(
+                ACCOUNT_BASE_DELAY_MS * 2 ** (accountFailures - 1),
+                ACCOUNT_MAX_DELAY_MS,
+              );
+        const ipDelay =
+          ipFailures < IP_THRESHOLD
+            ? 0
+            : Math.min(100 * 2 ** (ipFailures - IP_THRESHOLD), IP_MAX_DELAY_MS);
+        const delayMs = Math.max(accountDelay, ipDelay);
+        if (delayMs > 0) await sleep(delayMs);
+        return delayMs;
       });
-      const ipFailures = await db.authLoginAttempt.count({
-        where: { ipHash: hashIp(ip, key), failedAt: { gt: windowStart } },
-      });
-      const accountDelay =
-        accountFailures === 0
-          ? 0
-          : Math.min(
-              ACCOUNT_BASE_DELAY_MS * 2 ** (accountFailures - 1),
-              ACCOUNT_MAX_DELAY_MS,
-            );
-      const ipDelay =
-        ipFailures < IP_THRESHOLD
-          ? 0
-          : Math.min(100 * 2 ** (ipFailures - IP_THRESHOLD), IP_MAX_DELAY_MS);
-      const delayMs = Math.max(accountDelay, ipDelay);
-      if (delayMs > 0) await sleep(delayMs);
-      return delayMs;
     },
     async recordFailure(identifier, ip) {
-      const current = now();
-      await db.authLoginAttempt.create({
-        data: {
-          identifierHash: identifierHash(identifier),
-          ipHash: hashIp(ip, key),
-          failedAt: current,
-        },
+      return withAttemptScope(identifier, ip, async () => {
+        const current = now();
+        await db.authLoginAttempt.create({
+          data: {
+            identifierHash: identifierHash(identifier),
+            ipHash: hashIp(ip, key),
+            failedAt: current,
+          },
+        });
+        await pruneExpired(new Date(current.getTime() - WINDOW_MS));
       });
-      await pruneExpired(new Date(current.getTime() - WINDOW_MS));
     },
     async clearIdentifier(identifier) {
-      await db.authLoginAttempt.deleteMany({
-        where: { identifierHash: identifierHash(identifier) },
-      });
+      return withAttemptScope(identifier, undefined, () =>
+        db.authLoginAttempt.deleteMany({
+          where: { identifierHash: identifierHash(identifier) },
+        }),
+      );
     },
   });
 }

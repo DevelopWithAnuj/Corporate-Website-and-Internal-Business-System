@@ -3,6 +3,8 @@ import { ConfigError, loadEnvFile, parseConfig } from '../src/config/index.js';
 import { createSupabaseAuth } from '../src/modules/auth/supabaseAuth.js';
 import { createSuperAdminBootstrap } from '../src/modules/users/superAdminBootstrap.js';
 import { createAuditService } from '../src/services/audit.js';
+import { runWithDatabaseScope } from '../src/db/requestScope.js';
+import { assertRuntimeRole } from '../src/db/assertRuntimeRole.js';
 
 async function main() {
   loadEnvFile();
@@ -18,6 +20,7 @@ async function main() {
 
   const { default: db } = await import('../src/db/db.js');
   try {
+    await assertRuntimeRole(db);
     const supabaseAuth = createSupabaseAuth();
     const auditService = createAuditService({
       db,
@@ -32,12 +35,14 @@ async function main() {
       auditService,
     });
     const allowExisting = process.argv.includes('--allow-existing-super-admin');
-    await bootstrap.run({
-      email: SUPER_ADMIN_EMAIL,
-      fullName: SUPER_ADMIN_NAME,
-      password: SUPER_ADMIN_PASSWORD,
-      allowExisting,
-    });
+    await runWithDatabaseScope({ accessMode: 'system' }, () =>
+      bootstrap.run({
+        email: SUPER_ADMIN_EMAIL,
+        fullName: SUPER_ADMIN_NAME,
+        password: SUPER_ADMIN_PASSWORD,
+        allowExisting,
+      }),
+    );
     console.log('Super Admin bootstrap completed.');
   } finally {
     await db.$disconnect();

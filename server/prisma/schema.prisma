@@ -3,16 +3,20 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("MIGRATION_DATABASE_URL")
 }
 
-enum StaffRole {
+enum AccountRole {
   super_admin
   admin
   sales_manager
   sales_executive
   hr
+  customer
+
+  @@map("StaffRole")
 }
 
 enum FileVisibility {
@@ -20,30 +24,91 @@ enum FileVisibility {
   private
 }
 
-model Profile {
-  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email              String    @unique
-  fullName           String    @map("full_name")
-  phone              String?
-  role               StaffRole
-  managerId          String?   @map("manager_id") @db.Uuid
-  manager            Profile?  @relation("ProfileManager", fields: [managerId], references: [id], onDelete: SetNull)
-  reports            Profile[] @relation("ProfileManager")
-  isActive           Boolean   @default(true) @map("is_active")
-  lastLoginAt        DateTime? @map("last_login_at") @db.Timestamptz(6)
-  mustChangePassword Boolean   @default(false) @map("must_change_password")
-  isDummy            Boolean   @default(false) @map("is_dummy")
-  createdBy          String?   @map("created_by") @db.Uuid
-  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+enum CustomerProjectStatus {
+  enquiry_received
+  site_survey_scheduled
+  site_survey_completed
+  proposal_sent
+  approved
+  installation_scheduled
+  installation_in_progress
+  testing
+  completed
+  on_hold
+}
 
-  sessions        Session[]
-  auditLogs       AuditLog[]   @relation("AuditActor")
-  files           File[]       @relation("FileUploader")
-  receivedInvites UserInvite[] @relation("InviteRecipient")
-  createdInvites  UserInvite[] @relation("InviteCreator")
+model Profile {
+  id                 String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email              String      @unique
+  fullName           String      @map("full_name")
+  phone              String?
+  role               AccountRole
+  managerId          String?     @map("manager_id") @db.Uuid
+  manager            Profile?    @relation("ProfileManager", fields: [managerId], references: [id], onDelete: SetNull)
+  reports            Profile[]   @relation("ProfileManager")
+  isActive           Boolean     @default(true) @map("is_active")
+  lastLoginAt        DateTime?   @map("last_login_at") @db.Timestamptz(6)
+  mustChangePassword Boolean     @default(false) @map("must_change_password")
+  isDummy            Boolean     @default(false) @map("is_dummy")
+  createdBy          String?     @map("created_by") @db.Uuid
+  createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sessions                  Session[]
+  auditLogs                 AuditLog[]                 @relation("AuditActor")
+  files                     File[]                     @relation("FileUploader")
+  receivedInvites           UserInvite[]               @relation("InviteRecipient")
+  createdInvites            UserInvite[]               @relation("InviteCreator")
+  customerEmailVerification CustomerEmailVerification?
+  customerProjects          CustomerProject[]          @relation("CustomerProjectCustomer")
+  createdProjects           CustomerProject[]          @relation("CustomerProjectCreator")
+  projectUpdates            CustomerProjectUpdate[]    @relation("CustomerProjectUpdateCreator")
 
   @@map("profiles")
+}
+
+model CustomerEmailVerification {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profileId  String    @unique @map("profile_id") @db.Uuid
+  profile    Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  verifiedAt DateTime? @map("verified_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([expiresAt])
+  @@map("customer_email_verifications")
+}
+
+model CustomerProject {
+  id         String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customerId String                  @map("customer_id") @db.Uuid
+  customer   Profile                 @relation("CustomerProjectCustomer", fields: [customerId], references: [id], onDelete: Restrict)
+  title      String                  @db.VarChar(160)
+  status     CustomerProjectStatus   @default(enquiry_received)
+  createdBy  String                  @map("created_by") @db.Uuid
+  creator    Profile                 @relation("CustomerProjectCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  createdAt  DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updates    CustomerProjectUpdate[]
+
+  @@index([customerId, updatedAt])
+  @@index([status, updatedAt])
+  @@map("customer_projects")
+}
+
+model CustomerProjectUpdate {
+  id        String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId String                @map("project_id") @db.Uuid
+  project   CustomerProject       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  status    CustomerProjectStatus
+  message   String?               @db.VarChar(1000)
+  createdBy String                @map("created_by") @db.Uuid
+  creator   Profile               @relation("CustomerProjectUpdateCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  createdAt DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([projectId, createdAt])
+  @@map("customer_project_updates")
 }
 
 model UserInvite {

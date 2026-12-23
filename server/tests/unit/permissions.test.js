@@ -34,6 +34,9 @@ test('unknown roles and permissions deny access by default', () => {
   assert.equal(hasPermission('unknown', 'leads:read:all'), false);
   assert.equal(hasPermission('admin', 'leads:unlisted'), false);
   assert.equal(getDataScope('hr', 'leads', 'read'), undefined);
+  assert.equal(hasPermission('customer', 'customer-projects:read:self'), true);
+  assert.equal(hasPermission('customer', 'users:manage'), false);
+  assert.equal(hasPermission('customer', 'customer-projects:manage'), false);
 });
 
 test('scope selection prefers all, then team, then own records', () => {

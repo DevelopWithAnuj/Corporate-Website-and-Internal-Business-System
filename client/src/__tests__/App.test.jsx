@@ -13,6 +13,14 @@ describe('App', () => {
       }),
     ).toBeVisible();
     expect(screen.getByText('Website under construction.')).toBeVisible();
+    expect(
+      screen.getByRole('img', {
+        name: '3D rendering of a modern home with rooftop solar panels and a rooftop garden',
+      }),
+    ).toHaveAttribute('width', '768');
+    expect(
+      screen.getByRole('link', { name: 'Solar Panels PNGs by Vecteezy' }),
+    ).toHaveAttribute('href', 'https://www.vecteezy.com/free-png/solar-panels');
   });
 
   it('renders the token showcase only on its development path', () => {

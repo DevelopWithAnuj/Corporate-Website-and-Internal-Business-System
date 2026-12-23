@@ -10,6 +10,11 @@ const navItems = [
     roles: ['super_admin', 'admin', 'sales_manager', 'sales_executive', 'hr'],
   },
   { to: '/app/users', label: 'Users', roles: ['super_admin', 'admin'] },
+  {
+    to: '/app/customer-projects',
+    label: 'Customer projects',
+    roles: ['super_admin', 'admin'],
+  },
 ];
 
 export default function StaffLayout() {

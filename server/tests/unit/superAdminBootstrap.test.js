@@ -9,6 +9,7 @@ function createDependencies({ existingCount = 0, failProfile = false } = {}) {
     deletedUsers: [],
     deletedProfiles: [],
     lockAcquired: false,
+    lockQuery: '',
     auditEvents: [],
   };
   const db = {
@@ -20,8 +21,9 @@ function createDependencies({ existingCount = 0, failProfile = false } = {}) {
     },
     $transaction: async (callback) =>
       callback({
-        $queryRaw: async () => {
+        $queryRaw: async (strings) => {
           state.lockAcquired = true;
+          state.lockQuery = strings.join('');
           return [];
         },
         profile: {
@@ -69,6 +71,7 @@ test('creates the first Super Admin under a database advisory lock and audits it
   const result = await bootstrap.run(credentials);
 
   assert.equal(state.lockAcquired, true);
+  assert.match(state.lockQuery, /pg_advisory_xact_lock[\s\S]*IS NULL/i);
   assert.equal(result.id, state.createdUser.id);
   assert.equal(state.profile.email, 'owner@example.com');
   assert.equal(state.profile.fullName, 'Sample Owner');

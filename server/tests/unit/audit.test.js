@@ -6,11 +6,9 @@ test('audit records redact sensitive fields and hash IP addresses', async () => 
   let recorded;
   const service = createAuditService({
     db: {
-      auditLog: {
-        create: async ({ data }) => {
-          recorded = data;
-          return data;
-        },
+      async $executeRaw(strings, ...values) {
+        recorded = { sql: strings.join('?'), values };
+        return 1;
       },
     },
     hashIp: (ip) => `hashed:${ip}`,
@@ -28,13 +26,15 @@ test('audit records redact sensitive fields and hash IP addresses', async () => 
     },
   });
 
-  assert.equal(recorded.ip, 'hashed:192.0.2.10');
-  assert.deepEqual(recorded.after, {
+  assert.match(recorded.sql, /INSERT INTO "audit_logs"/);
+  assert.doesNotMatch(recorded.sql, /RETURNING/i);
+  assert.equal(recorded.values[6], 'hashed:192.0.2.10');
+  assert.equal(recorded.values[7], 'request-1');
+  assert.deepEqual(JSON.parse(recorded.values[5]), {
     password: '[REDACTED]',
     nested: { sessionToken: '[REDACTED]' },
     safe: 'retained',
   });
-  assert.equal(recorded.requestId, 'request-1');
 });
 
 test('audit listing paginates deterministically and applies safe filters', async () => {
@@ -42,8 +42,8 @@ test('audit listing paginates deterministically and applies safe filters', async
   let countQuery;
   const service = createAuditService({
     db: {
+      $executeRaw: async () => 1,
       auditLog: {
-        create: async () => undefined,
         findMany: async (query) => {
           findManyQuery = query;
           return [{ id: 'audit-1' }];

@@ -14,8 +14,11 @@ export default function FormField({ children, error, hint, id, label }) {
     .join(' ');
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label className="font-medium text-neutral-900" htmlFor={id}>
+    <div className="flex flex-col gap-2">
+      <label
+        className="text-sm font-semibold tracking-wide text-primary-900"
+        htmlFor={id}
+      >
         {label}
       </label>
       {cloneElement(control, {
@@ -24,12 +27,15 @@ export default function FormField({ children, error, hint, id, label }) {
         'aria-invalid': error ? true : control.props['aria-invalid'],
       })}
       {hint && (
-        <p id={`${id}-hint`} className="text-sm text-neutral-600">
+        <p id={`${id}-hint`} className="text-sm leading-5 text-neutral-600">
           {hint}
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="text-sm font-medium text-danger">
+        <p
+          id={`${id}-error`}
+          className="text-sm font-medium leading-5 text-danger"
+        >
           {error}
         </p>
       )}

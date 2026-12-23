@@ -290,7 +290,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-020 — Supabase project setup, hardening and decision record
 
-- **Implementation status (21 Dec 2026):** Supabase configuration is present locally and Prisma schema validation passes. Direct migration deploy to `db.fvayikgvgjmjuxzvsjzw.supabase.co:5432` returns `P1001` from this Windows network; tested IPv4 Supabase pooler candidates were also unreachable. Screenshot evidence and server-side key checks remain recorded, while remaining live dashboard hardening and migration evidence is pending.
+- **Implementation status (23 Dec 2026):** Supabase Auth settings verified `disable_signup: true` after the owner disabled public sign-ups. All seven checked-in Prisma migrations are applied to the confirmed development Supabase database, including request-scoped RLS and revocation of `PUBLIC`, `anon`, and `authenticated` table grants; production migration status is unverified. Remaining Data API, Auth SMTP, redirect allow-list, security evidence, ownership and environment checks are pending.
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 1.5–2.5 days · **⚠ uncertain** (project ownership, plan, region: REQ-031)
 - **Description:** Create the development Supabase project, apply the Security §21.1 configuration, and record the stack decision (Supabase DB + Auth, Prisma) in the architecture doc.
 - **Business purpose:** Safe, reproducible foundation for data and authentication.
@@ -303,7 +303,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-021 — Database access layer and base migrations
 
-- **Implementation status (18 Dec 2026):** Prisma ORM is selected and configured. The Prisma schema, initial migration, RLS setup, server startup probe, database-aware `/ready`, and focused tests are implemented on the URJ-021 branch. Live migration and connection verification remain blocked in the current Windows environment because the direct Supabase database host is IPv6-only and this network has no IPv6 route.
+- **Implementation status (23 Dec 2026):** Prisma runtime role is guarded at startup and must be `app_role` with neither superuser nor `BYPASSRLS`; Prisma CLI uses separate privileged `MIGRATION_DATABASE_URL` credentials. All seven migrations are applied to the confirmed development database; Prisma reported no pending migrations and an empty schema diff. The two customer migrations add the customer role, email verification, customer project tracking, and scoped RLS. Production migration status is unverified. `AsyncLocalStorage` propagates trusted login/session/invite/user scope into transaction-local PostgreSQL settings. A live rollback-only probe verified own-row isolation and denial without context. Direct DB connections had intermittent `P1001` errors; API startup and readiness now pass through the Supavisor session pooler. Full live login/session/invite policy probes remain unverified.
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 2–3 days
 - **Description:** Connection pooling to Supabase Postgres, migration tooling, readiness check, base tables: `profiles`, `sessions`, `audit_logs`, `files`.
 - **Business purpose:** Persistence foundation for auth and later modules.
@@ -329,7 +329,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-023 — Authentication API (Supabase verification + Express sessions)
 
-- **Implementation status (19 Dec 2026):** Core local implementation includes Supabase credential verification, active-profile checks, Secure `__Host-` cookies, atomic 15-minute token rotation with 10-second parallel-request grace, persistent reuse detection/revocation, idle/absolute expiry, office-friendly account/IP progressive delays (owner-approved), and redacted auth audit writes. Server tests pass 59/59; live migration/database-backed verification and the remaining acceptance checks are still pending. This ticket is not Done.
+- **Implementation status (23 Dec 2026):** Core local implementation includes Supabase credential verification, active-profile checks, Secure `__Host-` cookies, atomic 15-minute token rotation with 10-second parallel-request grace, persistent reuse detection/revocation, idle/absolute expiry, office-friendly account/IP progressive delays (owner-approved), and redacted auth audit writes. The selected Super Admin's profile and confirmed Auth user are reconciled to the same ID. A failed-login audit exposed Prisma `RETURNING` being blocked by the admin-only audit SELECT policy; the service now uses a parameterized non-returning INSERT. Server tests and the rollback-only live audit write pass. Live login, `/auth/me`, session/logout and RLS acceptance remain pending. This ticket is not Done.
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 3–4 days
 - **Description:** Login, logout, `GET /auth/me`, per-device sessions with rotation, reuse detection, idle and absolute expiry, throttling.
 - **Business purpose:** Secure staff access with immediate revocation and no token in the browser.
@@ -355,7 +355,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-025 — Audit log service
 
-- **Implementation status (19 Dec 2026):** Redacted audit writes, keyed IP hashes, paginated/filterable audit reads, and an `audit:read`-protected endpoint for Super Admin/Administrator are implemented locally. User-management audit events are included in the URJ-027 service. The Prisma grants are append-only for `app_role`; migration and read/write behavior still require live database verification. Not Done.
+- **Implementation status (23 Dec 2026):** Redacted audit writes, keyed IP hashes, paginated/filterable audit reads, and an `audit:read`-protected endpoint for Super Admin/Administrator are implemented. Database grants remain append-only for `app_role`; request-scoped audit policy allows actor writes and admin reads. Login-scope writes now use parameterized non-returning SQL to avoid RLS `RETURNING` failures. The live audit write passed a rollback-only probe; full endpoint/read acceptance remains pending.
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 1–1.5 days
 - **Description:** `auditService.record()` with redaction, request ID, actor, entity; read endpoint for authorised roles.
 - **Business purpose:** Traceability of sensitive actions.
@@ -368,7 +368,7 @@ Acceptance criteria met and demonstrated · required tests written and passing w
 
 ### URJ-026 — Super Admin bootstrap script
 
-- **Implementation status (19 Dec 2026):** One-time CLI bootstrap, 12-character minimum password validation, transactional advisory lock, duplicate-active-admin refusal with explicit override, Supabase-user/profile compensation, and required audit write implemented locally. Unit tests cover success, refusal/override, invalid password and partial-failure compensation. Live database/Supabase execution remains unverified; not Done.
+- **Implementation status (23 Dec 2026):** One-time CLI bootstrap, 12-character minimum password validation, transactional advisory lock, duplicate-active-admin refusal with explicit override, Supabase-user/profile compensation, and required audit write implemented. A Prisma P2010 caused by selecting PostgreSQL `void` from the advisory lock was fixed across bootstrap and user-lifecycle queries; the live scalar-query check and server tests pass. Public sign-ups are disabled and the owner selected the initial identity (`anujprajapati48031@gmail.com`, `Developer`). The confirmed Auth user and active `super_admin` profile now have matching IDs. Do not rerun bootstrap. Live login, `/auth/me`, and an active session remain to be recorded. Not Done until live acceptance passes.
 - **Priority:** P0 · **Milestone/Phase:** M4 / 3 · **Effort:** 0.5–1 day
 - **Description:** One-time CLI script that creates the first Super Admin (Supabase user via admin API plus the `profiles` row).
 - **Business purpose:** Safe initial access without default credentials.

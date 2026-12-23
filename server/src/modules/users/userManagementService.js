@@ -7,6 +7,11 @@ import {
   ValidationError,
 } from '../../utils/errors.js';
 import { SUPER_ADMIN_LIFECYCLE_LOCK } from './superAdminLock.js';
+import {
+  applyDatabaseScope,
+  runWithDatabaseScope,
+  setDatabaseScope,
+} from '../../db/requestScope.js';
 
 const INVITE_TTL_MS = 60 * 60 * 1000;
 const MIN_PASSWORD_LENGTH = 12;
@@ -246,7 +251,7 @@ export function createUserManagementService({
 
       const profile = await db.$transaction(async (transaction) => {
         await transaction.$queryRaw`
-          SELECT pg_advisory_xact_lock(hashtext(${'urjavya.user-invite.' + userId}))
+          SELECT pg_advisory_xact_lock(hashtext(${'urjavya.user-invite.' + userId})) IS NULL
         `;
         expiresAt = new Date(now().getTime() + INVITE_TTL_MS);
         const target = await transaction.profile.findUnique({
@@ -314,72 +319,87 @@ export function createUserManagementService({
         );
       }
       const tokenHash = hashInviteToken(token);
-
-      await db.$transaction(
-        async (transaction) => {
-          const pendingInvite = await transaction.userInvite.findUnique({
-            where: { tokenHash },
-            select: { userId: true },
-          });
-          if (!pendingInvite) {
-            throw new ValidationError(
-              'This invitation link is invalid or expired.',
-            );
-          }
-          await transaction.$queryRaw`
-            SELECT pg_advisory_xact_lock(hashtext(${'urjavya.user-invite.' + pendingInvite.userId}))
-          `;
-          const acceptedAt = now();
-          const invite = await transaction.userInvite.findUnique({
-            where: { tokenHash },
-            include: { user: true },
-          });
-          if (
-            !invite ||
-            invite.acceptedAt ||
-            invite.revokedAt ||
-            invite.expiresAt <= acceptedAt ||
-            invite.user.isActive
-          ) {
-            throw new ValidationError(
-              'This invitation link is invalid or expired.',
-            );
-          }
-
-          await supabaseAdmin.updateUserById(invite.userId, {
-            password,
-            email_confirm: true,
-          });
-          await transaction.profile.update({
-            where: { id: invite.userId },
-            data: { isActive: true, mustChangePassword: false },
-          });
-          await transaction.userInvite.update({
-            where: { id: invite.id },
-            data: { acceptedAt },
-          });
-          await auditService.record(
-            {
-              actorUserId: invite.userId,
-              action: 'user.invite.accepted',
-              entityType: 'profile',
-              entityId: invite.userId,
-              after: { role: invite.user.role, isActive: true },
-              ...context,
-            },
-            transaction,
-          );
+      return runWithDatabaseScope(
+        {
+          accessMode: 'invite',
+          inviteTokenHash: tokenHash,
         },
-        { maxWait: 10_000, timeout: 30_000 },
-      );
+        async () => {
+          await db.$transaction(
+            async (transaction) => {
+              const pendingInvite = await transaction.userInvite.findUnique({
+                where: { tokenHash },
+                select: { userId: true },
+              });
+              if (!pendingInvite) {
+                throw new ValidationError(
+                  'This invitation link is invalid or expired.',
+                );
+              }
+              setDatabaseScope({
+                accessMode: 'user',
+                userId: pendingInvite.userId,
+              });
+              await applyDatabaseScope(transaction, {
+                accessMode: 'user',
+                userId: pendingInvite.userId,
+              });
+              await transaction.$queryRaw`
+            SELECT pg_advisory_xact_lock(hashtext(${'urjavya.user-invite.' + pendingInvite.userId})) IS NULL
+          `;
+              const acceptedAt = now();
+              const invite = await transaction.userInvite.findUnique({
+                where: { tokenHash },
+                include: { user: true },
+              });
+              if (
+                !invite ||
+                invite.acceptedAt ||
+                invite.revokedAt ||
+                invite.expiresAt <= acceptedAt ||
+                invite.user.isActive
+              ) {
+                throw new ValidationError(
+                  'This invitation link is invalid or expired.',
+                );
+              }
 
-      return { accepted: true };
+              await supabaseAdmin.updateUserById(invite.userId, {
+                password,
+                email_confirm: true,
+              });
+              await transaction.profile.update({
+                where: { id: invite.userId },
+                data: { isActive: true, mustChangePassword: false },
+              });
+              await transaction.userInvite.update({
+                where: { id: invite.id },
+                data: { acceptedAt },
+              });
+              await auditService.record(
+                {
+                  actorUserId: invite.userId,
+                  action: 'user.invite.accepted',
+                  entityType: 'profile',
+                  entityId: invite.userId,
+                  after: { role: invite.user.role, isActive: true },
+                  ...context,
+                },
+                transaction,
+              );
+            },
+            { maxWait: 10_000, timeout: 30_000 },
+          );
+          return { accepted: true };
+        },
+      );
     },
 
     async list({ actor, page = 1, pageSize = 50, role, isActive }) {
       assertCanManage(actor);
       const boundedPageSize = Math.min(pageSize, PAGE_SIZE_MAX);
       const where = {
+        role: role ?? { in: STAFF_ROLES },
         ...(role && { role }),
         ...(isActive !== undefined && { isActive }),
       };
@@ -497,16 +517,21 @@ export function createUserManagementService({
       const updated = await db.$transaction(
         async (transaction) => {
           await transaction.$queryRaw`
-            SELECT pg_advisory_xact_lock(hashtext(${SUPER_ADMIN_LIFECYCLE_LOCK}))
+            SELECT pg_advisory_xact_lock(hashtext(${SUPER_ADMIN_LIFECYCLE_LOCK})) IS NULL
           `;
           await transaction.$queryRaw`
-            SELECT pg_advisory_xact_lock(hashtext(${'urjavya.user-invite.' + userId}))
+            SELECT pg_advisory_xact_lock(hashtext(${'urjavya.user-invite.' + userId})) IS NULL
           `;
           const before = await transaction.profile.findUnique({
             where: { id: userId },
             select: PROFILE_FIELDS,
           });
           assertCanManageTarget(actor, before);
+          if (before.role === 'customer') {
+            throw new ForbiddenError(
+              'Customer accounts cannot be promoted through staff role management.',
+            );
+          }
           if (before.role === role) return before;
           if (before.isActive && before.role === 'super_admin') {
             const activeSuperAdmins = await transaction.profile.count({
@@ -549,10 +574,10 @@ export function createUserManagementService({
         return await db.$transaction(
           async (transaction) => {
             await transaction.$queryRaw`
-              SELECT pg_advisory_xact_lock(hashtext(${SUPER_ADMIN_LIFECYCLE_LOCK}))
+              SELECT pg_advisory_xact_lock(hashtext(${SUPER_ADMIN_LIFECYCLE_LOCK})) IS NULL
             `;
             await transaction.$queryRaw`
-              SELECT pg_advisory_xact_lock(hashtext(${'urjavya.user-invite.' + userId}))
+              SELECT pg_advisory_xact_lock(hashtext(${'urjavya.user-invite.' + userId})) IS NULL
             `;
             const before = await transaction.profile.findUnique({
               where: { id: userId },

@@ -10,6 +10,19 @@ import Pagination from '../components/Pagination.jsx';
 import ComponentShowcase from '../dev/ComponentShowcase.jsx';
 
 describe('base components', () => {
+  it('keeps a leading icon decorative and the input label accessible', () => {
+    render(
+      <FormField id="email" label="Email">
+        <Input leadingIcon={<svg data-testid="leading-icon" />} />
+      </FormField>,
+    );
+
+    expect(screen.getByRole('textbox', { name: 'Email' })).toBeVisible();
+    expect(
+      screen.getByTestId('leading-icon').closest('[aria-hidden="true"]'),
+    ).not.toBeNull();
+  });
+
   it('associates form hints and validation errors with the control', () => {
     render(
       <FormField

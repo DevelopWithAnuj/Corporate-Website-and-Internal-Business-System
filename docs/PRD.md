@@ -2,7 +2,7 @@
 
 **Project:** URJAVYA POWER PRIVATE LIMITED — Corporate Website and Internal Business System
 **Document:** 01 of 07 · `docs/PRD.md`
-**Status:** Draft v0.2 — updated 19 Dec 2026: Supabase stack, dummy-data approach, throttling and one-hour invite expiry recorded (see §19 Decision log)
+**Status:** Draft v0.3 — updated 23 Dec 2026: client-approved customer registration, email verification, and customer-owned project progress portal added alongside invite-only staff access.
 **Last reviewed against reference site:** 11 Dec 2026 (see Appendix A for what was and was not inspected)
 
 ---
@@ -24,6 +24,7 @@ Terminology used across all seven documents:
 
 - **Public site** — the unauthenticated website visitors see.
 - **Staff app** — the authenticated internal area (dashboard, CRM, quotations, HR tools). Also called "dashboard".
+- **Customer portal** — authenticated customer account and staff-published solar project progress; separate from the staff app.
 - **Lead** — a prospective customer enquiry. **Customer** — a person or organisation converted from a lead.
 - **Quotation** — a priced proposal document issued to a lead or customer.
 - **Job** — a career opening published on the Careers page (not an installation or work order). **Application** — a candidate's submission against a Job.
@@ -43,7 +44,8 @@ Terminology used across all seven documents:
 | O2  | Capture enquiries from the public site into a managed pipeline instead of ad-hoc messages. | Proposed                                  |
 | O3  | Give staff a single place to manage leads, quotations and (if confirmed) calculations.     | Confirmed (modules) / Pending (behaviour) |
 | O4  | Control who can see and change what through authentication and role-based access.          | Confirmed                                 |
-| O5  | Keep the system maintainable so requirements can arrive incrementally.                     | Confirmed (brief's stated goal)           |
+| O5  | Give customers personal accounts to view their solar project progress.                     | Confirmed by client 23 Dec 2026            |
+| O6  | Keep the system maintainable so requirements can arrive incrementally.                     | Confirmed (brief's stated goal)           |
 
 ## 2. Business problem and expected outcomes
 
@@ -325,14 +327,14 @@ See NFR-01 to NFR-04 and NFR-10. Detailed implementation rules live in `FRONTEND
 
 ## 16. MVP scope
 
-**Proposed MVP (all P0 tickets):** project foundation; public pages (Home, About, Contact; Leadership and Awards if content supplied); authentication + RBAC + audit logging; product catalogue (read) and enquiry capture into Leads; basic CRM (list, detail, activities, assignment, status); quotation drafting with server-side totals and PDF; dashboard shell.
+**Proposed MVP (all P0 tickets):** project foundation; public pages (Home, About, Contact; Leadership and Awards if content supplied); authentication + RBAC + audit logging; invite-only staff accounts; customer self-registration with verified email; customer account and staff-maintained solar project progress; product catalogue (read) and enquiry capture into Leads; basic CRM (list, detail, activities, assignment, status); quotation drafting with server-side totals and PDF; dashboard shell.
 **Not in MVP unless approved:** Calculator (built with a demo specification; real specification needed before it goes live), WhatsApp API, approval workflow (pending REQ-004), email notifications, CSV export, Careers (P1 — client to confirm whether recruitment is launch-critical).
 
 **Dummy-data build (D-07):** every module is built end to end with dummy data first. Launch is blocked until real data replaces it and the launch gate passes (URJ-073).
 
 ## 17. Out of scope (Proposed)
 
-Online payments and shopping cart; multi-language; mobile apps; accounting/ERP integration; inventory and procurement; installation/project/work-order management; customer self-service portal; third-party marketplace integrations; blog/news CMS; migration of legacy data (until REQ-020 says otherwise); TypeScript, Next.js or other stacks.
+Online payments and shopping cart; multi-language; mobile apps; accounting/ERP integration; inventory and procurement; operational installation scheduling and work-order management (the customer portal only displays staff-published progress); third-party marketplace integrations; blog/news CMS; migration of legacy data (until REQ-020 says otherwise); TypeScript, Next.js or other stacks.
 
 ## 18. Dependencies, risks and open questions
 
@@ -392,6 +394,7 @@ Client-supplied: brand assets, company details, content, product data, calculato
 | REQ-030 | Does the client have authorised access or screenshots of the reference CRM for pattern guidance?                                                          | CRM design inputs                                | Pending                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Client                                     |
 | REQ-031 | Who owns the Supabase organisation and projects (dev, staging, production), on which plan and in which region? What backup retention does that plan give? | Cost, data location, recovery                    | **Partially resolved 17 Dec 2026:** dashboard organization is `DevelopWithAnuj's Org` (developer); `URJAVYA POWER PRIVATE LIMITED` is the client and business owner. Project `Corporate-Website-and-Internal-Business-System` is shown as production. Current plan is Free, region West EU (Ireland) (`eu-west-1`), and the dashboard shows no backups. The owner said ownership will be handed to the client before production and that Pro is planned but not purchased. Separate dev/staging projects and production backup/PITR retention remain Pending. | Owner/Client                               |
 | REQ-032 | For each dummy item in `DUMMY_DATA_REGISTER.md`, who supplies the real data and by when?                                                                  | Launch gate (URJ-073)                            | Pending                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Client                                     |
+| REQ-033 | Should customers have self-service accounts and see project progress? Who may update progress?                                                               | Customer portal scope and status permissions     | **Confirmed 23 Dec 2026:** customers can sign up and view their own solar project progress; only company staff may update it. Detailed status workflow and production privacy/legal text remain to be confirmed.                                                                                                                                                                                                                                                                                                                                                 | Client                                     |
 
 ---
 

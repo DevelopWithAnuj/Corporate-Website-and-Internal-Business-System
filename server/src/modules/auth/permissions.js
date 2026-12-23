@@ -5,15 +5,22 @@ export const STAFF_ROLES = Object.freeze([
   'sales_executive',
   'hr',
 ]);
+export const ACCOUNT_ROLES = Object.freeze([...STAFF_ROLES, 'customer']);
 
 export const PERMISSIONS = Object.freeze({
   AUTH_SESSION_SELF: 'auth:session:self',
   USERS_MANAGE: 'users:manage',
+  CUSTOMER_PROJECTS_READ_SELF: 'customer-projects:read:self',
+  CUSTOMER_PROJECTS_READ_ALL: 'customer-projects:read:all',
+  CUSTOMER_PROJECTS_MANAGE: 'customer-projects:manage',
 });
 
 const matrix = {
-  'auth:session:self': STAFF_ROLES,
+  'auth:session:self': [...STAFF_ROLES, 'customer'],
   'users:manage': ['super_admin', 'admin'],
+  'customer-projects:read:self': ['customer'],
+  'customer-projects:read:all': ['super_admin', 'admin'],
+  'customer-projects:manage': ['super_admin', 'admin'],
   'users:assign-role:all': ['super_admin'],
   'users:assign-role:staff': ['admin'],
   'users:reset-password:all': ['super_admin'],
@@ -84,7 +91,7 @@ export const PERMISSION_MATRIX = Object.freeze(
 
 export const PERMISSIONS_BY_ROLE = Object.freeze(
   Object.fromEntries(
-    STAFF_ROLES.map((role) => [
+    ACCOUNT_ROLES.map((role) => [
       role,
       Object.freeze(
         Object.entries(PERMISSION_MATRIX)

@@ -58,7 +58,7 @@ Install dependencies and configure the server before starting it. The server req
 2. Copy the `CLIENT` block to `client/.env`.
 3. Replace every `CHANGE_ME` with your own value. Never commit `.env` files.
 4. `VITE_*` variables reach every browser, so never put a secret in them.
-5. Set `DATABASE_URL` to the Supabase Postgres connection string and `DB_SSL` to the required TLS setting. Keep the database URL only in `server/.env`; it is not the same as `SUPABASE_URL` or a Supabase API key. The current Windows network cannot reach the IPv6-only direct database host; use a working network or available pooler before running migrations or starting the API.
+5. Set `DATABASE_URL` to a Supabase Postgres connection string for the restricted `app_role` (the Supavisor session pooler is suitable if the direct endpoint is unreachable), and `MIGRATION_DATABASE_URL` to a privileged direct connection used only by Prisma CLI migrations. Keep both URLs only in `server/.env`; never run the API with the privileged migration URL. Set `DB_SSL` to the required TLS setting.
 6. Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` in `server/.env`. The publishable key is for server-side sign-in calls; the secret key bypasses RLS and must never be placed in a `VITE_*` variable or client source.
 7. Run `npm --prefix server run check:client-secret` after dependency install. It builds the client and fails if a Supabase secret marker or secret value appears in client source or build output.
 8. Keep `COOKIE_SECURE=true`; the `__Host-` session cookie requires `Secure`, including on localhost development.
